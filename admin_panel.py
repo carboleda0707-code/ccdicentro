@@ -1,5 +1,4 @@
 import os
-import re
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
@@ -47,21 +46,6 @@ def _is_https_cookie() -> bool:
     return _require_env("ADMIN_COOKIE_SECURE").lower() in ("true", "1", "yes")
 
 
-def _superadmin_role() -> str:
-    return _require_env("SUPERADMIN_ROLE")
-
-
-def _min_password_length() -> int:
-    raw_len = _require_env("MIN_PASSWORD_LENGTH")
-    try:
-        val = int(raw_len)
-    except ValueError as exc:
-        raise RuntimeError("MIN_PASSWORD_LENGTH debe ser entero") from exc
-    if val < 1:
-        raise RuntimeError("MIN_PASSWORD_LENGTH debe ser mayor o igual a 1")
-    return val
-
-
 def _sign_session(username: str) -> str:
     return _get_serializer().dumps({"u": username})
 
@@ -78,139 +62,8 @@ def _verify_session(request: Request) -> str | None:
         return None
 
 
-def _users_count() -> int:
-    conn = get_db_connection()
-    if not conn:
-        raise RuntimeError("No hay conexión disponible a PostgreSQL")
-    try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT COUNT(*) AS total FROM users;")
-            row = cur.fetchone()
-            if not row:
-                return 0
-            if isinstance(row, dict):
-                return int(row.get("total", 0))
-            return int(row[0])
-    finally:
-        conn.close()
-
-
-def _render_setup_view(error: str | None = None, min_pw_len: int = 8) -> HTMLResponse:
-    return HTMLResponse(
-        content=f"""
-        <!DOCTYPE html>
-        <html lang="es">
-        <head>
-            <meta charset="UTF-8">
-            <title>Inicializar Superadmin</title>
-            <script src="https://cdn.tailwindcss.com"></script>
-        </head>
-        <body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
-            <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
-                <div class="text-center">
-                    <div class="w-12 h-12 bg-amber-600 text-white font-black text-xl rounded-2xl mx-auto flex items-center justify-center shadow-md">S</div>
-                    <h1 class="text-xl font-black text-slate-900 pt-3">Configuración Inicial</h1>
-                    <p class="text-xs text-slate-500">No existen usuarios registrados. Crea el primer Superadmin.</p>
-                </div>
-                {f'<div class="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl font-semibold">{error}</div>' if error else ''}
-                <form action="/admin/setup-superadmin" method="POST" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
-                        <input type="text" name="username" required pattern="[a-zA-Z0-9_.-]{{3,50}}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo</label>
-                        <input type="text" name="full_name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña (mín. {min_pw_len} caracteres)</label>
-                        <input type="password" name="password" required minlength="{min_pw_len}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar contraseña</label>
-                        <input type="password" name="password_confirm" required minlength="{min_pw_len}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-md">Crear Superadmin e Ingresar</button>
-                </form>
-            </div>
-        </body>
-        </html>
-        """
-    )
-
-
-@router.post("/setup-superadmin")
-async def setup_superadmin(
-    username: str = Form(...),
-    full_name: str = Form(...),
-    password: str = Form(...),
-    password_confirm: str = Form(...),
-):
-    min_pw_len = _min_password_length()
-    role = _superadmin_role()
-    clean_user = (username or "").strip().lower()
-    clean_name = (full_name or "").strip()
-
-    if not re.fullmatch(r"[a-z0-9_.-]{3,50}", clean_user):
-        return _render_setup_view("Usuario inválido (usa 3-50 caracteres: a-z, 0-9, _, ., -).", min_pw_len)
-
-    if not clean_name:
-        return _render_setup_view("El nombre completo es obligatorio.", min_pw_len)
-
-    if len(password) < min_pw_len:
-        return _render_setup_view(f"La contraseña debe tener al menos {min_pw_len} caracteres.", min_pw_len)
-
-    if password != password_confirm:
-        return _render_setup_view("Las contraseñas no coinciden.", min_pw_len)
-
-    conn = get_db_connection()
-    if not conn:
-        return _render_setup_view("Error de conexión con la base de datos.", min_pw_len)
-
-    try:
-        with conn.cursor() as cur:
-            cur.execute("LOCK TABLE users IN EXCLUSIVE MODE;")
-            cur.execute("SELECT COUNT(*) AS total FROM users;")
-            row = cur.fetchone()
-            total_users = int(row["total"] if isinstance(row, dict) else row[0])
-            if total_users > 0:
-                conn.rollback()
-                return RedirectResponse(url="/admin?error=Inicializacion+ya+completada", status_code=303)
-
-            hashed_password = pwd_context.hash(password)
-            cur.execute(
-                """
-                INSERT INTO users (username, password_hash, full_name, role, is_active)
-                VALUES (%s, %s, %s, %s, TRUE);
-                """,
-                (clean_user, hashed_password, clean_name, role),
-            )
-        conn.commit()
-    except Exception as e:
-        conn.rollback()
-        print(f"Error al crear superadmin inicial: {e}")
-        return _render_setup_view("No se pudo registrar el usuario inicial.", min_pw_len)
-    finally:
-        conn.close()
-
-    token = _sign_session(clean_name)
-    response = RedirectResponse(url="/admin?tab=resumen&success=Superadmin+creado", status_code=303)
-    response.set_cookie(
-        key=_cookie_name(),
-        value=token,
-        max_age=_get_session_max_age(),
-        httponly=True,
-        samesite="lax",
-        secure=_is_https_cookie(),
-    )
-    return response
-
-
 @router.get("", response_class=HTMLResponse)
 async def panel_admin(request: Request, tab: str = "resumen", error: str = None, success: str = None):
-    if _users_count() == 0:
-        return _render_setup_view(error=error, min_pw_len=_min_password_length())
-
     session_user = _verify_session(request)
 
     if not session_user:
