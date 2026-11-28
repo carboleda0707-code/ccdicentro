@@ -1,0 +1,562 @@
+import os
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from passlib.context import CryptContext
+from dotenv import load_dotenv
+from modules.db_connection import get_db_connection
+from modules.gestor_tienda import render_tiendas_tab
+from modules.gestor_categoria import render_categorias_tab
+
+load_dotenv()
+
+router = APIRouter(prefix="/admin", tags=["Admin Panel"])
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def _require_env(name: str) -> str:
+    val = os.getenv(name, "").strip()
+    if not val:
+        raise RuntimeError(f"Falta la variable de entorno obligatoria: {name}")
+    return val
+
+
+def _get_serializer() -> URLSafeTimedSerializer:
+    secret = _require_env("ADMIN_SESSION_SECRET")
+    salt = _require_env("ADMIN_SESSION_SALT")
+    return URLSafeTimedSerializer(secret_key=secret, salt=salt)
+
+
+def _get_session_max_age() -> int:
+    raw_hours = _require_env("ADMIN_SESSION_HOURS")
+    try:
+        hours = float(raw_hours)
+    except ValueError as exc:
+        raise RuntimeError("ADMIN_SESSION_HOURS debe ser numérico") from exc
+    if hours <= 0:
+        raise RuntimeError("ADMIN_SESSION_HOURS debe ser mayor que 0")
+    return int(hours * 3600)
+
+
+def _cookie_name() -> str:
+    return _require_env("ADMIN_COOKIE_NAME")
+
+
+def _is_https_cookie() -> bool:
+    return _require_env("ADMIN_COOKIE_SECURE").lower() in ("true", "1", "yes")
+
+
+def _sign_session(username: str) -> str:
+    return _get_serializer().dumps({"u": username})
+
+
+def _verify_session(request: Request) -> str | None:
+    token = request.cookies.get(_cookie_name())
+    if not token:
+        return None
+    try:
+        payload = _get_serializer().loads(token, max_age=_get_session_max_age())
+        user = payload.get("u")
+        return user if isinstance(user, str) and user.strip() else None
+    except (BadSignature, SignatureExpired):
+        return None
+
+
+@router.get("", response_class=HTMLResponse)
+async def panel_admin(request: Request, tab: str = "resumen", error: str = None, success: str = None):
+    session_user = _verify_session(request)
+
+    if not session_user:
+        return HTMLResponse(
+            content=f"""
+        <!DOCTYPE html>
+        <html lang="es">
+        <head>
+            <meta charset="UTF-8">
+            <title>Login Admin</title>
+            <script src="https://cdn.tailwindcss.com"></script>
+        </head>
+        <body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
+                <div class="text-center">
+                    <div class="w-12 h-12 bg-amber-600 text-white font-black text-xl rounded-2xl mx-auto flex items-center justify-center shadow-md">A</div>
+                    <h1 class="text-xl font-black text-slate-900 pt-3">Acceso Administrativo</h1>
+                </div>
+                {f'<div class="p-3 bg-rose-50 text-rose-700 text-xs rounded-xl font-semibold">{error}</div>' if error else ''}
+                <form action="/admin/login" method="POST" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Usuario</label>
+                        <input type="text" name="username" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+                        <input type="password" name="password" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-md">Ingresar al Panel</button>
+                </form>
+            </div>
+        </body>
+        </html>
+        """
+        )
+
+    conn = get_db_connection()
+    stores, categories, config, promos, events = [], [], {}, [], []
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT s.*, c.name AS cat_name FROM stores s LEFT JOIN categories c ON s.category_id = c.id ORDER BY s.id DESC;")
+                stores = cur.fetchall()
+                cur.execute("SELECT * FROM categories ORDER BY display_order ASC;")
+                categories = cur.fetchall()
+                cur.execute("SELECT key, value FROM site_config;")
+                config = {r["key"]: r["value"] for r in cur.fetchall()}
+                cur.execute(
+                    """
+                    SELECT p.*, s.name AS store_name, s.local_number
+                    FROM promotions p
+                    LEFT JOIN stores s ON p.store_id = s.id
+                    ORDER BY p.id DESC;
+                    """
+                )
+                promos = cur.fetchall()
+                cur.execute("SELECT * FROM events ORDER BY start_date ASC;")
+                events = cur.fetchall()
+        finally:
+            conn.close()
+
+    inicio_html = f"""
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-3xl">
+        <h2 class="text-lg font-bold mb-1 text-slate-900">Mantenimiento de Inicio (Hero)</h2>
+        <p class="text-xs text-slate-500 mb-6">Personaliza los textos y la imagen principal de bienvenida.</p>
+        
+        <form action="/admin/update-inicio" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Título Principal del Hero</label>
+                <input type="text" name="hero_title" value="{config.get('hero_title', '')}" required 
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Subtítulo Descriptivo</label>
+                <textarea name="hero_subtitle" rows="3" required 
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">{config.get('hero_subtitle', '')}</textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">URL de la Imagen de Fondo</label>
+                <input type="text" name="hero_bg_image" value="{config.get('hero_bg_image', '')}" required 
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-6 py-3 rounded-xl transition shadow-md flex items-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios de Inicio
+            </button>
+        </form>
+    </div>
+    """
+
+    store_options = "".join([f'<option value="{s["id"]}">{s["name"]} ({s["local_number"]})</option>' for s in stores])
+    promos_rows = "".join(
+        [
+            f"""
+        <tr class="border-b border-slate-100 text-xs">
+            <td class="p-3 font-bold text-slate-900">{p['title']}</td>
+            <td class="p-3 text-slate-600">{p['store_name'] or ''} ({p['local_number'] or ''})</td>
+            <td class="p-3"><span class="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded text-[10px]">{p['discount_tag']}</span></td>
+            <td class="p-3 text-slate-500">{p['valid_until'] or ''}</td>
+            <td class="p-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold {'bg-emerald-100 text-emerald-800' if p['is_active'] else 'bg-rose-100 text-rose-800'}">
+                    {'Activa' if p['is_active'] else 'Inactiva'}
+                </span>
+            </td>
+        </tr>
+    """
+            for p in promos
+        ]
+    )
+
+    promociones_html = f"""
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-base font-bold text-slate-900 mb-1">Nueva Promoción / Oferta</h2>
+            <p class="text-xs text-slate-500 mb-4">Publica ofertas especiales de los locales.</p>
+            
+            <form action="/admin/save-promo" method="POST" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tienda Asociada</label>
+                    <select name="store_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none">
+                        <option value="">-- Seleccionar --</option>
+                        {store_options}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Título de la Promoción</label>
+                    <input type="text" name="title" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Etiqueta de Descuento (Tag)</label>
+                    <input type="text" name="discount_tag" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descripción</label>
+                    <textarea name="description" rows="2" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Válido Hasta</label>
+                    <input type="date" name="valid_until" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none">
+                </div>
+                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-md">
+                    <i class="fa-solid fa-plus mr-1"></i> Publicar Promoción
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h2 class="text-base font-bold text-slate-900 mb-1">Promociones Publicadas</h2>
+            <p class="text-xs text-slate-500 mb-4">Listado de ofertas activas para el home.</p>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                            <th class="p-3">Título</th>
+                            <th class="p-3">Local</th>
+                            <th class="p-3">Tag</th>
+                            <th class="p-3">Vigencia</th>
+                            <th class="p-3">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {promos_rows}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    """
+
+    events_rows = "".join(
+        [
+            f"""
+        <tr class="border-b border-slate-100 text-xs">
+            <td class="p-3">
+                {f'<img src="{e["image_url"]}" class="w-12 h-12 object-cover rounded-lg">' if e.get("image_url") else '<div class="w-12 h-12 bg-slate-100 rounded-lg"></div>'}
+            </td>
+            <td class="p-3 font-bold text-slate-900">
+                <div>{e['title']}</div>
+                <div class="text-[10px] text-amber-700 font-semibold">{e['organizer']}</div>
+            </td>
+            <td class="p-3 text-slate-700 font-medium">
+                <div>{e['start_date']} - {e['end_date']}</div>
+                <div class="text-[10px] text-slate-500">{e['start_time']}</div>
+            </td>
+            <td class="p-3">
+                <span class="bg-rose-100 text-rose-800 font-bold px-2.5 py-1 rounded-full text-[10px]">Ocupado</span>
+            </td>
+        </tr>
+    """
+            for e in events
+        ]
+    )
+
+    auditorio_html = f"""
+    <div class="space-y-6">
+        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-emerald-600 text-white rounded-xl flex items-center justify-center font-bold"><i class="fa-solid fa-calendar-days"></i></div>
+                <div>
+                    <h4 class="font-bold text-emerald-900 text-sm">Estado del Auditorio</h4>
+                    <p class="text-xs text-emerald-700">Control de reservas y calendario de ocupación.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Nueva Reserva de Auditorio</h2>
+                <p class="text-xs text-slate-500 mb-4">Bloquear fechas de alquiler.</p>
+
+                <form action="/admin/save-event" method="POST" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Título del Evento</label>
+                        <input type="text" name="title" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Promotor / Empresa Arrendataria</label>
+                        <input type="text" name="organizer" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Espacio / Ubicación</label>
+                        <input type="text" name="location" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inicio</label>
+                            <input type="date" name="start_date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Fin</label>
+                            <input type="date" name="end_date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Hora de Inicio / Horario</label>
+                        <input type="text" name="start_time" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">URL de la Foto / Afiche</label>
+                        <input type="text" name="image_url" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Descripción</label>
+                        <textarea name="description" rows="2" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-3 rounded-xl transition">Confirmar Reserva</button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-900 mb-1">Calendario de Ocupación</h2>
+                <p class="text-xs text-slate-500 mb-4">Listado oficial de fechas ocupadas.</p>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
+                                <th class="p-3">Afiche</th>
+                                <th class="p-3">Evento & Promotor</th>
+                                <th class="p-3">Fechas & Hora</th>
+                                <th class="p-3">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {events_rows}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    """
+
+    return HTMLResponse(
+        content=f"""
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <title>Panel de Administración</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </head>
+    <body class="bg-slate-100 min-h-screen flex text-slate-800 font-sans">
+        
+        <aside class="w-64 bg-slate-900 text-white min-h-screen p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-9 h-9 bg-amber-600 font-black text-xl rounded-xl flex items-center justify-center">A</div>
+                    <span class="font-extrabold text-lg tracking-tight">Panel Admin</span>
+                </div>
+                
+                <nav class="space-y-2 text-xs font-semibold">
+                    <a href="/admin?tab=resumen" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='resumen' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-chart-pie w-5"></i> <span>Resumen General</span>
+                    </a>
+                    <a href="/admin?tab=inicio" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='inicio' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-house w-5"></i> <span>Mantenimiento Inicio</span>
+                    </a>
+                    <a href="/admin?tab=tiendas" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='tiendas' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-store w-5"></i> <span>Gestión de Tiendas</span>
+                    </a>
+                    <a href="/admin?tab=categorias" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='categorias' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-layer-group w-5"></i> <span>Categorías</span>
+                    </a>
+                    <a href="/admin?tab=mapa" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='mapa' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-map-location-dot w-5"></i> <span>Mapa Interactivo</span>
+                    </a>
+                    <a href="/admin?tab=promociones" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='promociones' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-tags w-5"></i> <span>Promociones & Ofertas</span>
+                    </a>
+                    <a href="/admin?tab=auditorio" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='auditorio' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-calendar-check w-5"></i> <span>Auditorio & Ocupación</span>
+                    </a>
+                    <a href="/admin?tab=footer" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='footer' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
+                        <i class="fa-solid fa-shoe-prints w-5"></i> <span>Pie de Página & Contacto</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-6 border-t border-slate-800 flex justify-between items-center text-xs">
+                <a href="/" target="_blank" class="text-slate-400 hover:text-white"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Web</a>
+                <a href="/admin/logout" class="text-rose-400 hover:text-rose-300 font-bold"><i class="fa-solid fa-power-off"></i> Salir</a>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-8">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl font-black text-slate-900 uppercase">{tab}</h1>
+                    <p class="text-xs text-slate-500">{session_user}</p>
+                </div>
+            </div>
+
+            {f'<div class="mb-4 p-4 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs rounded-xl font-bold">{success}</div>' if success else ''}
+            {f'<div class="mb-4 p-4 bg-rose-50 text-rose-800 border border-rose-200 text-xs rounded-xl font-bold">{error}</div>' if error else ''}
+
+            {render_tiendas_tab() if tab=='tiendas' else ''}
+            {inicio_html if tab=='inicio' else ''}
+            {render_categorias_tab() if tab=='categorias' else ''}
+            {'<div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h2 class="text-lg font-bold mb-4">Mapa Interactivo</h2></div>' if tab=='mapa' else ''}
+            {promociones_html if tab=='promociones' else ''}
+            {auditorio_html if tab=='auditorio' else ''}
+            {'<div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h2 class="text-lg font-bold mb-4">Pie de Página</h2></div>' if tab=='footer' else ''}
+            
+            {'<div class="grid grid-cols-3 gap-6"><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Locales</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(stores)) + '</p></div><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Categorías</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(categories)) + '</p></div></div>' if tab=='resumen' else ''}
+        </main>
+    </body>
+    </html>
+    """
+    )
+
+
+@router.post("/update-inicio")
+async def update_inicio(
+    request: Request,
+    hero_title: str = Form(...),
+    hero_subtitle: str = Form(...),
+    hero_bg_image: str = Form(...),
+):
+    if not _verify_session(request):
+        return RedirectResponse(url="/admin", status_code=303)
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                configs = [
+                    ("hero_title", hero_title.strip()),
+                    ("hero_subtitle", hero_subtitle.strip()),
+                    ("hero_bg_image", hero_bg_image.strip()),
+                ]
+                for key, val in configs:
+                    cur.execute(
+                        "INSERT INTO site_config (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;",
+                        (key, val),
+                    )
+                conn.commit()
+            return RedirectResponse(url="/admin?tab=inicio&success=Inicio+actualizado", status_code=303)
+        except Exception:
+            conn.rollback()
+        finally:
+            conn.close()
+    return RedirectResponse(url="/admin?tab=inicio&error=Error+al+guardar", status_code=303)
+
+
+@router.post("/save-promo")
+async def save_promo(
+    request: Request,
+    title: str = Form(...),
+    discount_tag: str = Form(...),
+    description: str = Form(...),
+    store_id: str = Form(None),
+    valid_until: str = Form(None),
+):
+    if not _verify_session(request):
+        return RedirectResponse(url="/admin", status_code=303)
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                store_val = int(store_id) if store_id and store_id.isdigit() else None
+                until_val = valid_until if valid_until else None
+                cur.execute(
+                    "INSERT INTO promotions (store_id, title, discount_tag, description, valid_until, is_active) VALUES (%s, %s, %s, %s, %s, TRUE);",
+                    (store_val, title.strip(), discount_tag.strip(), description.strip(), until_val),
+                )
+                conn.commit()
+            return RedirectResponse(url="/admin?tab=promociones&success=Promocion+publicada", status_code=303)
+        except Exception:
+            conn.rollback()
+        finally:
+            conn.close()
+    return RedirectResponse(url="/admin?tab=promociones&error=Error+al+guardar", status_code=303)
+
+
+@router.post("/save-event")
+async def save_event(
+    request: Request,
+    title: str = Form(...),
+    organizer: str = Form(...),
+    location: str = Form(...),
+    start_date: str = Form(...),
+    end_date: str = Form(...),
+    start_time: str = Form(...),
+    image_url: str = Form(None),
+    description: str = Form(...),
+):
+    if not _verify_session(request):
+        return RedirectResponse(url="/admin", status_code=303)
+    conn = get_db_connection()
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO events (title, organizer, start_date, end_date, start_time, image_url, location, description, is_active) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE);",
+                    (
+                        title.strip(),
+                        organizer.strip(),
+                        start_date,
+                        end_date,
+                        start_time.strip(),
+                        (image_url or "").strip() or None,
+                        location.strip(),
+                        description.strip(),
+                    ),
+                )
+                conn.commit()
+            return RedirectResponse(url="/admin?tab=auditorio&success=Reserva+registrada", status_code=303)
+        except Exception as e:
+            conn.rollback()
+            print(f"Error al registrar evento: {e}")
+        finally:
+            conn.close()
+    return RedirectResponse(url="/admin?tab=auditorio&error=Error+al+reservar", status_code=303)
+
+
+@router.post("/login")
+async def admin_login(username: str = Form(...), password: str = Form(...)):
+    clean_user = (username or "").strip().lower()
+    if not clean_user or not password:
+        return RedirectResponse(url="/admin?error=Credenciales+incorrectas", status_code=303)
+
+    conn = get_db_connection()
+    user = None
+    if conn:
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT password_hash, full_name, username, is_active FROM users WHERE LOWER(username) = %s",
+                    (clean_user,),
+                )
+                user = cur.fetchone()
+        finally:
+            conn.close()
+
+    if user and user["is_active"] and pwd_context.verify(password, user["password_hash"]):
+        display_name = user["full_name"] or user["username"]
+        token = _sign_session(display_name)
+        response = RedirectResponse(url="/admin", status_code=303)
+        response.set_cookie(
+            key=_cookie_name(),
+            value=token,
+            max_age=_get_session_max_age(),
+            httponly=True,
+            samesite="lax",
+            secure=_is_https_cookie(),
+        )
+        return response
+    return RedirectResponse(url="/admin?error=Credenciales+incorrectas", status_code=303)
+
+
+@router.get("/logout")
+async def admin_logout():
+    response = RedirectResponse(url="/admin", status_code=303)
+    response.delete_cookie(key=_cookie_name())
+    return response

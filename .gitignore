@@ -1,0 +1,18 @@
+# Secretos y variables de entorno
+.env
+.env.*
+!.env.example
+
+# Entornos virtuales y compilados de Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Archivos locales y sistema
+.DS_Store
+Thumbs.db
+*.log

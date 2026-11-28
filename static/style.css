@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Colores de marca Dicentro */
+:root {
+    --brand-navy: #0F172A;
+    --brand-gold: #D97706;
+    --brand-gold-hover: #B45309;
+    --brand-dark: #1E293B;
+    --brand-slate: #334155;
+    --brand-light-bg: #F8FAFC;
+}
+
+/* Ocultar elementos nativos de Streamlit no deseados */
+#MainMenu {visibility: hidden;}
+footer {visibility: hidden;}
+header {visibility: hidden;}
+
+/* Tarjetas de tiendas y mapas */
+.store-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    transition: all 0.25s ease-in-out;
+}
+
+.store-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08);
+    border-color: #d97706;
+}
+
+/* Slots interactivos para el mapa por plantas */
+.map-slot {
+    border: 1px solid #334155;
+    border-radius: 0.75rem;
+    padding: 0.85rem;
+    background-color: #1e293b;
+    color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+.map-slot:hover {
+    border-color: #d97706;
+    background-color: #334155;
+    cursor: pointer;
+}

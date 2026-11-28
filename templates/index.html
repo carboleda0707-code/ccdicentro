@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro Comercial Dicentro | Todo para tu hogar y diseño</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            navy: '#0F172A',
+                            gold: '#D97706',
+                            goldHover: '#B45309',
+                            dark: '#1E293B',
+                            slate: '#334155',
+                            lightBg: '#F8FAFC',
+                            accent: '#2563EB'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .store-map-slot { transition: all 0.25s ease-in-out; }
+        .store-map-slot:hover { transform: scale(1.02); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="bg-brand-lightBg font-sans text-slate-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100">
+        <div class="bg-brand-navy text-white text-xs py-1.5 px-4 sm:px-8 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <span><i class="fa-solid fa-location-dot text-brand-gold mr-1"></i> Av. Juan Tanca Marengo, Guayaquil</span>
+                <span class="hidden md:inline"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> Lunes a Sábado: 09:00 - 20:00 | Dom: 10:00 - 18:00</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <a href="tel:042680000" class="hover:text-brand-gold transition"><i class="fa-solid fa-phone mr-1"></i> (04) 268-0000</a>
+                <a href="/admin" class="bg-brand-gold text-white font-bold px-3 py-1 rounded-md text-[11px] hover:bg-brand-goldHover transition">🔐 Panel Admin</a>
+            </div>
+        </div>
+
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+            <a href="#" class="flex items-center space-x-3 group">
+                <div class="w-10 h-10 bg-brand-gold rounded-lg flex items-center justify-center text-white font-extrabold text-2xl shadow-md group-hover:bg-brand-navy transition duration-300">
+                    D
+                </div>
+                <div>
+                    <span class="text-2xl font-black text-brand-navy tracking-tight block leading-none">DICENTRO</span>
+                    <span class="text-[10px] uppercase tracking-widest text-brand-gold font-bold">Centro Comercial</span>
+                </div>
+            </a>
+
+            <div class="hidden lg:flex items-center space-x-7 font-medium text-sm text-slate-700">
+                <a href="#inicio" class="hover:text-brand-gold transition py-1">Inicio</a>
+                <a href="#directorio" class="hover:text-brand-gold transition py-1">Tiendas</a>
+                <a href="#mapa" class="hover:text-brand-gold transition py-1">Mapa Interactivo</a>
+                <a href="#contacto" class="hover:text-brand-gold transition py-1">Contacto</a>
+            </div>
+
+            <div class="hidden sm:flex items-center space-x-3">
+                <a href="#directorio" onclick="focusSearch()" class="bg-brand-navy hover:bg-brand-gold text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-sm transition duration-300 flex items-center space-x-2">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Buscar Tienda</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="flex-grow">
+        <!-- HERO -->
+        <section id="inicio" class="relative bg-brand-navy overflow-hidden">
+            <div class="absolute inset-0 z-0 opacity-40">
+                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=80" alt="Dicentro" class="w-full h-full object-cover">
+            </div>
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32 flex flex-col items-start justify-center">
+                <span class="inline-block bg-brand-gold/90 text-white font-bold text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
+                    <i class="fa-solid fa-house-chimney-window mr-1.5"></i> Especialistas en Decoración & Acabados
+                </span>
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-3xl">
+                    Todo para remodelar y decorar tu hogar en un solo lugar
+                </h1>
+                <p class="mt-4 text-lg sm:text-xl text-slate-200 max-w-2xl font-light">
+                    Encuentra las mejores marcas en porcelanatos, iluminación, muebles, acabados de lujo y asesoría experta en Guayaquil.
+                </p>
+                <div class="mt-8 flex flex-wrap gap-4">
+                    <a href="#directorio" class="bg-brand-gold hover:bg-brand-goldHover text-white font-bold text-base px-7 py-3.5 rounded-xl shadow-lg transition duration-300 flex items-center space-x-2">
+                        <span>Explorar Tiendas</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <a href="#mapa" class="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md font-semibold text-base px-7 py-3.5 rounded-xl border border-white/20 transition duration-300 flex items-center space-x-2">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                        <span>Ver Plano Interactivo</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIRECTORY -->
+        <section id="directorio" class="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-6 gap-4">
+                <div>
+                    <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo Completo</span>
+                    <h2 class="text-3xl font-extrabold text-brand-navy">Directorio de Tiendas</h2>
+                </div>
+                <div class="w-full md:w-96 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="store-search-input" placeholder="Buscar por nombre, producto o local..." 
+                        class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-sm text-sm">
+                </div>
+            </div>
+
+            <!-- BARRA DE CATEGORÍAS DINÁMICA CON SCROLL HORIZONTAL -->
+            <div class="relative w-full mb-8">
+                <div id="contenedor-categorias" class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-2 scroll-smooth no-scrollbar">
+                    <button onclick="filtrarPorCategoria('todas', this)" class="cat-btn active bg-brand-navy text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-sm transition shrink-0">
+                        Todos los Locales
+                    </button>
+                    <!-- Se inyectan dinámicamente desde la BD -->
+                </div>
+            </div>
+
+            <div id="stores-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- MAPA -->
+        <section id="mapa" class="py-16 bg-slate-900 text-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Ubícate en el CC</span>
+                    <h2 class="text-3xl font-extrabold mt-1">Plano Interactivo por Planta</h2>
+                </div>
+                <div class="flex justify-center space-x-4 mb-8">
+                    <button id="btn-floor-pb" onclick="switchFloor('PB')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition">Planta Baja (PB)</button>
+                    <button id="btn-floor-pa" onclick="switchFloor('PA')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">Planta Alta (PA)</button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                    <div class="lg:col-span-2 bg-slate-800/80 p-6 rounded-2xl border border-slate-700">
+                        <div id="map-slots-container" class="grid grid-cols-3 sm:grid-cols-4 gap-3 min-h-[360px]"></div>
+                    </div>
+                    <div id="map-detail-card" class="bg-slate-800 rounded-2xl border border-slate-700 p-6 flex flex-col justify-between h-full min-h-[380px]">
+                        <div>
+                            <span class="inline-block bg-brand-gold/20 text-brand-gold font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md mb-3" id="map-detail-code">LOCAL</span>
+                            <h3 class="text-2xl font-bold text-white mb-2" id="map-detail-name">Selecciona un local</h3>
+                            <p class="text-xs text-slate-400 mb-4" id="map-detail-cat">Haz clic en el plano.</p>
+                        </div>
+                        <button id="map-detail-action-btn" disabled class="w-full bg-slate-700 text-slate-400 py-2.5 rounded-xl text-xs font-bold">Ver Detalles</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- SCRIPT DE CARGA DINÁMICA -->
+    <script>
+        let STORES_DATA = [];
+        let CATEGORIES_DATA = [];
+        let currentCategory = 'todas';
+        let currentSearchQuery = '';
+        let currentFloor = 'PB';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await cargarCategoriasWeb();
+            await cargarTiendasBackend();
+            setupSearchInput();
+        });
+
+        async function cargarCategoriasWeb() {
+            try {
+                const res = await fetch('/api/web/categorias');
+                CATEGORIES_DATA = await res.json();
+                const contenedor = document.getElementById('contenedor-categorias');
+                
+                let html = `
+                    <button onclick="filtrarPorCategoria('todas', this)" class="cat-btn active bg-brand-navy text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-sm transition shrink-0">
+                        Todos los Locales
+                    </button>
+                `;
+                
+                CATEGORIES_DATA.forEach(cat => {
+                    html += `
+                        <button onclick="filtrarPorCategoria('${cat.slug}', this)" class="cat-btn bg-white hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-full text-xs font-semibold border border-slate-200 transition shrink-0">
+                            <i class="fa-solid ${cat.icon || 'fa-store'} mr-1.5"></i> ${cat.name}
+                        </button>
+                    `;
+                });
+                contenedor.innerHTML = html;
+            } catch (e) {
+                console.error("Error cargando categorías:", e);
+            }
+        }
+
+        async function cargarTiendasBackend() {
+            try {
+                const res = await fetch('/api/web/tiendas');
+                STORES_DATA = await res.json();
+                renderStores();
+                renderFloorMap('PB');
+            } catch (e) {
+                console.error("Error cargando tiendas:", e);
+            }
+        }
+
+        function setupSearchInput() {
+            document.getElementById('store-search-input').addEventListener('input', (e) => {
+                currentSearchQuery = e.target.value.toLowerCase().trim();
+                renderStores();
+            });
+        }
+
+        function filtrarPorCategoria(slug, elemento) {
+            currentCategory = slug;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.className = "cat-btn bg-white hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-full text-xs font-semibold border border-slate-200 transition shrink-0";
+            });
+            elemento.className = "cat-btn active bg-brand-navy text-white px-5 py-2.5 rounded-full text-xs font-semibold shadow-sm transition shrink-0";
+            renderStores();
+        }
+
+        function renderStores() {
+            const grid = document.getElementById('stores-grid');
+            grid.innerHTML = '';
+            
+            const filtered = STORES_DATA.filter(store => {
+                const matchesCat = (currentCategory === 'todas' || store.category === currentCategory);
+                const matchesSearch = store.name.toLowerCase().includes(currentSearchQuery) ||
+                                     store.local_number.toLowerCase().includes(currentSearchQuery) ||
+                                     (store.description && store.description.toLowerCase().includes(currentSearchQuery));
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="col-span-3 text-center py-12 text-slate-400 text-xs">No se encontraron locales en esta categoría.</div>';
+                return;
+            }
+
+            filtered.forEach(store => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition";
+                card.innerHTML = `
+                    <div>
+                        <div class="h-40 bg-slate-100 relative overflow-hidden">
+                            <img src="${store.logo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600'}" alt="${store.name}" class="w-full h-full object-cover">
+                            <span class="absolute top-3 left-3 text-[10px] font-extrabold bg-white/90 backdrop-blur-xs text-brand-navy px-2.5 py-1 rounded-md uppercase">${store.category_name || 'General'}</span>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-1">
+                                <h3 class="text-base font-bold text-brand-navy">${store.name}</h3>
+                                <span class="text-[11px] font-bold text-brand-gold bg-amber-50 px-2 py-0.5 rounded">Local ${store.local_number}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 line-clamp-2 mt-1">${store.description || 'Sin descripción disponible.'}</p>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-slate-400"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${store.hours || '09:00 - 19:00'}</span>
+                        <a href="https://wa.me/593${store.whatsapp || '980000001'}" target="_blank" class="font-bold text-emerald-600 hover:underline flex items-center gap-1">
+                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                        </a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function switchFloor(floor) {
+            currentFloor = floor;
+            document.getElementById('btn-floor-pb').className = floor === 'PB' ? "px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition" : "px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
+            document.getElementById('btn-floor-pa').className = floor === 'PA' ? "px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition" : "px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
+            renderFloorMap(floor);
+        }
+
+        function renderFloorMap(floor) {
+            const container = document.getElementById('map-slots-container');
+            container.innerHTML = '';
+            const floorName = floor === 'PB' ? 'Planta Baja' : 'Planta Alta';
+            const storesOnFloor = STORES_DATA.filter(s => s.floor_level === floorName);
+
+            if (storesOnFloor.length === 0) {
+                container.innerHTML = '<div class="col-span-4 text-center py-12 text-slate-400 text-xs">No hay locales registrados en esta planta.</div>';
+                return;
+            }
+
+            storesOnFloor.forEach(store => {
+                const slot = document.createElement('div');
+                slot.className = "store-map-slot border rounded-xl p-3 cursor-pointer flex flex-col justify-between bg-amber-500/10 border-amber-500/30 text-amber-300";
+                slot.onclick = () => selectMapStore(store);
+                slot.innerHTML = `
+                    <div class="flex justify-between items-center text-[10px] font-bold">
+                        <span>Local ${store.local_number}</span>
+                    </div>
+                    <div class="my-2 font-semibold text-xs text-white truncate">${store.name}</div>
+                `;
+                container.appendChild(slot);
+            });
+        }
+
+        function selectMapStore(store) {
+            document.getElementById('map-detail-code').innerText = `LOCAL ${store.local_number}`;
+            document.getElementById('map-detail-name').innerText = store.name;
+            document.getElementById('map-detail-cat').innerText = store.category_name || store.category;
+            const btn = document.getElementById('map-detail-action-btn');
+            btn.disabled = false;
+            btn.className = "w-full bg-brand-gold hover:bg-brand-goldHover text-white py-2.5 rounded-xl text-xs font-bold transition";
+            btn.innerText = `Contactar (${store.whatsapp || 'Ver Local'})`;
+        }
+    </script>
+</body>
+</html>
