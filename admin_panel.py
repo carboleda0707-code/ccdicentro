@@ -13,6 +13,7 @@ load_dotenv()
 
 router = APIRouter(prefix="/admin", tags=["Admin Panel"])
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+SPECIAL_CHARS_PATTERN = r"[!@#$%^&*()\-_=+\[\]{};:,.<>?/~`|\\]"
 
 
 def _require_env(name: str) -> str:
@@ -62,6 +63,14 @@ def _min_password_length() -> int:
     return val
 
 
+def _require_special_char() -> bool:
+    return _require_env("REQUIRE_SPECIAL_CHAR").lower() in ("true", "1", "yes")
+
+
+def _has_special_char(password: str) -> bool:
+    return bool(re.search(SPECIAL_CHARS_PATTERN, password or ""))
+
+
 def _sign_session(username: str) -> str:
     return _get_serializer().dumps({"u": username})
 
@@ -95,7 +104,17 @@ def _users_count() -> int:
         conn.close()
 
 
-def _render_setup_view(error: str | None = None, min_pw_len: int = 8) -> HTMLResponse:
+def _render_setup_view(
+    error: str | None = None,
+    min_pw_len: int = 8,
+    require_special: bool = True,
+) -> HTMLResponse:
+    special_hint = ", carácter especial" if require_special else ""
+    special_pattern = (
+        r'pattern="(?=.*[!@#$%^&*()\-_=+\[\]{};:,.<>?/~`|\\]).+"'
+        if require_special
+        else ""
+    )
     return HTMLResponse(
         content=f"""
         <!DOCTYPE html>
@@ -123,12 +142,12 @@ def _render_setup_view(error: str | None = None, min_pw_len: int = 8) -> HTMLRes
                         <input type="text" name="full_name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña (mín. {min_pw_len} caracteres)</label>
-                        <input type="password" name="password" required minlength="{min_pw_len}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña (mín. {min_pw_len} caracteres{special_hint})</label>
+                        <input type="password" name="password" required minlength="{min_pw_len}" {special_pattern} class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar contraseña</label>
-                        <input type="password" name="password_confirm" required minlength="{min_pw_len}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                        <input type="password" name="password_confirm" required minlength="{min_pw_len}" {special_pattern} class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                     <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-md">Crear Superadmin e Ingresar</button>
                 </form>
@@ -147,25 +166,41 @@ async def setup_superadmin(
     password_confirm: str = Form(...),
 ):
     min_pw_len = _min_password_length()
+    require_special = _require_special_char()
     role = _superadmin_role()
     clean_user = (username or "").strip().lower()
     clean_name = (full_name or "").strip()
 
     if not re.fullmatch(r"[a-z0-9_.-]{3,50}", clean_user):
-        return _render_setup_view("Usuario inválido (usa 3-50 caracteres: a-z, 0-9, _, ., -).", min_pw_len)
+        return _render_setup_view(
+            "Usuario inválido (usa 3-50 caracteres: a-z, 0-9, _, ., -).",
+            min_pw_len,
+            require_special,
+        )
 
     if not clean_name:
-        return _render_setup_view("El nombre completo es obligatorio.", min_pw_len)
+        return _render_setup_view("El nombre completo es obligatorio.", min_pw_len, require_special)
 
     if len(password) < min_pw_len:
-        return _render_setup_view(f"La contraseña debe tener al menos {min_pw_len} caracteres.", min_pw_len)
+        return _render_setup_view(
+            f"La contraseña debe tener al menos {min_pw_len} caracteres.",
+            min_pw_len,
+            require_special,
+        )
+
+    if require_special and not _has_special_char(password):
+        return _render_setup_view(
+            "La contraseña debe incluir al menos un carácter especial (ej. !@#$%&*).",
+            min_pw_len,
+            require_special,
+        )
 
     if password != password_confirm:
-        return _render_setup_view("Las contraseñas no coinciden.", min_pw_len)
+        return _render_setup_view("Las contraseñas no coinciden.", min_pw_len, require_special)
 
     conn = get_db_connection()
     if not conn:
-        return _render_setup_view("Error de conexión con la base de datos.", min_pw_len)
+        return _render_setup_view("Error de conexión con la base de datos.", min_pw_len, require_special)
 
     try:
         with conn.cursor() as cur:
@@ -189,7 +224,7 @@ async def setup_superadmin(
     except Exception as e:
         conn.rollback()
         print(f"Error al crear superadmin inicial: {e}")
-        return _render_setup_view("No se pudo registrar el usuario inicial.", min_pw_len)
+        return _render_setup_view("No se pudo registrar el usuario inicial.", min_pw_len, require_special)
     finally:
         conn.close()
 
@@ -209,7 +244,11 @@ async def setup_superadmin(
 @router.get("", response_class=HTMLResponse)
 async def panel_admin(request: Request, tab: str = "resumen", error: str = None, success: str = None):
     if _users_count() == 0:
-        return _render_setup_view(error=error, min_pw_len=_min_password_length())
+        return _render_setup_view(
+            error=error,
+            min_pw_len=_min_password_length(),
+            require_special=_require_special_char(),
+        )
 
     session_user = _verify_session(request)
 
