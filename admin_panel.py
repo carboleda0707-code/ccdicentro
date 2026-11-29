@@ -457,50 +457,12 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-5xl space-y-6">
         <div>
             <h2 class="text-lg font-bold text-slate-900">Banners Secundarios (2x2) y Secciones</h2>
-            <p class="text-xs text-slate-500">Configura layout, los 4 banners secundarios (hasta 3 archivos en R2 por banner con duración) y las secciones.</p>
+            <p class="text-xs text-slate-500">Administra los 4 banners secundarios (hasta 3 archivos en R2 por banner con su duración en segundos) y las secciones de la portada.</p>
         </div>
 
         <form action="/admin/save-banners-secciones" method="POST" enctype="multipart/form-data" class="space-y-6">
             <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-3">1. Layout y Tiempos de Transición</h3>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_GRID_COLS</label>
-                        <input type="number" name="hero_grid_cols" value="{cfg_val('HERO_GRID_COLS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_MAIN_COL_SPAN</label>
-                        <input type="number" name="hero_main_col_span" value="{cfg_val('HERO_MAIN_COL_SPAN')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_SIDE_COL_SPAN</label>
-                        <input type="number" name="hero_side_col_span" value="{cfg_val('HERO_SIDE_COL_SPAN')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SLIDER_PHOTOS_PER_BANNER (máx 3)</label>
-                        <input type="number" name="slider_photos_per_banner" min="1" max="3" value="{cfg_val('SLIDER_PHOTOS_PER_BANNER')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SIDE_BANNERS_GRID_COLS</label>
-                        <input type="number" name="side_banners_grid_cols" value="{cfg_val('SIDE_BANNERS_GRID_COLS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SIDE_BANNERS_GRID_ROWS</label>
-                        <input type="number" name="side_banners_grid_rows" value="{cfg_val('SIDE_BANNERS_GRID_ROWS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SLIDER_TRANSITION_MS</label>
-                        <input type="number" name="slider_transition_ms" value="{cfg_val('SLIDER_TRANSITION_MS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SLIDER_FADE_MS</label>
-                        <input type="number" name="slider_fade_ms" value="{cfg_val('SLIDER_FADE_MS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                    </div>
-                </div>
-            </div>
-
-            <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-3">2. Cuatro Banners Secundarios (Columna 2 - 2x2)</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">1. Cuatro Banners Secundarios (Columna 2 - 2x2)</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="p-4 bg-white rounded-2xl border border-slate-200 space-y-2.5">
                         <label class="block text-xs font-extrabold text-slate-800">Banner 1</label>
@@ -537,23 +499,23 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
             </div>
 
             <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-3">3. Secciones de la Página</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">2. Secciones de la Página</h3>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">HOME_SECTIONS_ORDER</label>
-                        <input type="text" name="home_sections_order" value="{cfg_val('HOME_SECTIONS_ORDER')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <input type="text" name="home_sections_order" value="{cfg_val('HOME_SECTIONS_ORDER') or 'inicio,directorio,mapa'}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">SHOW_SECTION_HERO</label>
-                        <input type="text" name="show_section_hero" value="{cfg_val('SHOW_SECTION_HERO')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <input type="text" name="show_section_hero" value="{cfg_val('SHOW_SECTION_HERO') or 'true'}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">SHOW_SECTION_DIRECTORY</label>
-                        <input type="text" name="show_section_directory" value="{cfg_val('SHOW_SECTION_DIRECTORY')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <input type="text" name="show_section_directory" value="{cfg_val('SHOW_SECTION_DIRECTORY') or 'true'}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">SHOW_SECTION_MAP</label>
-                        <input type="text" name="show_section_map" value="{cfg_val('SHOW_SECTION_MAP')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <input type="text" name="show_section_map" value="{cfg_val('SHOW_SECTION_MAP') or 'true'}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                 </div>
             </div>
@@ -883,6 +845,8 @@ async def update_inicio(
                 upload_errors.append(f"Media {idx}: error al subir a R2")
                 if clean_current:
                     resolved_slots.append(clean_current)
+        elif clean_current:
+            resolved_slots.append(clean_current)
 
     combined_media = _join_media_slots(*resolved_slots)
     combined_durations = _join_durations(
@@ -938,14 +902,14 @@ async def update_inicio(
 @router.post("/save-banners-secciones")
 async def save_banners_secciones(
     request: Request,
-    hero_grid_cols: str = Form(...),
-    hero_main_col_span: str = Form(...),
-    hero_side_col_span: str = Form(...),
-    side_banners_grid_cols: str = Form(...),
-    side_banners_grid_rows: str = Form(...),
-    slider_photos_per_banner: str = Form(...),
-    slider_transition_ms: str = Form(...),
-    slider_fade_ms: str = Form(...),
+    hero_grid_cols: str = Form("12"),
+    hero_main_col_span: str = Form("8"),
+    hero_side_col_span: str = Form("4"),
+    side_banners_grid_cols: str = Form("2"),
+    side_banners_grid_rows: str = Form("2"),
+    slider_photos_per_banner: str = Form("3"),
+    slider_transition_ms: str = Form("6000"),
+    slider_fade_ms: str = Form("600"),
     side_banner_1_title: str = Form(...),
     side_banner_1_media_1_duration: str = Form("6"),
     side_banner_1_media_2_duration: str = Form("6"),
@@ -962,10 +926,10 @@ async def save_banners_secciones(
     side_banner_4_media_1_duration: str = Form("6"),
     side_banner_4_media_2_duration: str = Form("6"),
     side_banner_4_media_3_duration: str = Form("6"),
-    home_sections_order: str = Form(...),
-    show_section_hero: str = Form(...),
-    show_section_directory: str = Form(...),
-    show_section_map: str = Form(...),
+    home_sections_order: str = Form("inicio,directorio,mapa"),
+    show_section_hero: str = Form("true"),
+    show_section_directory: str = Form("true"),
+    show_section_map: str = Form("true"),
 ):
     if not _verify_session(request):
         return RedirectResponse(url="/admin", status_code=303)
@@ -1011,14 +975,14 @@ async def save_banners_secciones(
     b4_media = await _collect_banner_media("side_banner_4")
 
     pairs = [
-        ("HERO_GRID_COLS", hero_grid_cols.strip()),
-        ("HERO_MAIN_COL_SPAN", hero_main_col_span.strip()),
-        ("HERO_SIDE_COL_SPAN", hero_side_col_span.strip()),
-        ("SIDE_BANNERS_GRID_COLS", side_banners_grid_cols.strip()),
-        ("SIDE_BANNERS_GRID_ROWS", side_banners_grid_rows.strip()),
-        ("SLIDER_PHOTOS_PER_BANNER", slider_photos_per_banner.strip()),
-        ("SLIDER_TRANSITION_MS", slider_transition_ms.strip()),
-        ("SLIDER_FADE_MS", slider_fade_ms.strip()),
+        ("HERO_GRID_COLS", (hero_grid_cols or "12").strip()),
+        ("HERO_MAIN_COL_SPAN", (hero_main_col_span or "8").strip()),
+        ("HERO_SIDE_COL_SPAN", (hero_side_col_span or "4").strip()),
+        ("SIDE_BANNERS_GRID_COLS", (side_banners_grid_cols or "2").strip()),
+        ("SIDE_BANNERS_GRID_ROWS", (side_banners_grid_rows or "2").strip()),
+        ("SLIDER_PHOTOS_PER_BANNER", (slider_photos_per_banner or "3").strip()),
+        ("SLIDER_TRANSITION_MS", (slider_transition_ms or "6000").strip()),
+        ("SLIDER_FADE_MS", (slider_fade_ms or "600").strip()),
         ("SIDE_BANNER_1_TITLE", side_banner_1_title.strip()),
         ("SIDE_BANNER_1_PHOTOS", b1_media),
         ("SIDE_BANNER_1_DURATIONS", _join_durations(side_banner_1_media_1_duration, side_banner_1_media_2_duration, side_banner_1_media_3_duration)),
@@ -1031,10 +995,10 @@ async def save_banners_secciones(
         ("SIDE_BANNER_4_TITLE", side_banner_4_title.strip()),
         ("SIDE_BANNER_4_PHOTOS", b4_media),
         ("SIDE_BANNER_4_DURATIONS", _join_durations(side_banner_4_media_1_duration, side_banner_4_media_2_duration, side_banner_4_media_3_duration)),
-        ("HOME_SECTIONS_ORDER", home_sections_order.strip()),
-        ("SHOW_SECTION_HERO", show_section_hero.strip()),
-        ("SHOW_SECTION_DIRECTORY", show_section_directory.strip()),
-        ("SHOW_SECTION_MAP", show_section_map.strip()),
+        ("HOME_SECTIONS_ORDER", (home_sections_order or "inicio,directorio,mapa").strip()),
+        ("SHOW_SECTION_HERO", (show_section_hero or "true").strip()),
+        ("SHOW_SECTION_DIRECTORY", (show_section_directory or "true").strip()),
+        ("SHOW_SECTION_MAP", (show_section_map or "true").strip()),
     ]
 
     try:
