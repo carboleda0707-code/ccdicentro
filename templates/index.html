@@ -78,7 +78,7 @@
     <main class="flex-grow">
         <section id="inicio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
             <div id="hero-main-grid" class="hero-split-grid">
-                <div id="hero-primary-col" class="hero-primary-col relative bg-brand-navy rounded-2xl overflow-hidden min-h-[420px] lg:min-h-[520px] flex flex-col justify-between p-6 sm:p-10 shadow-lg">
+                <div id="hero-primary-col" class="relative bg-brand-navy rounded-2xl overflow-hidden min-h-[456px] flex flex-col justify-between p-6 sm:p-10 shadow-lg">
                     <div id="hero-primary-slides" class="absolute inset-0 z-0"></div>
                     <div class="absolute inset-0 z-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-slate-950/25"></div>
 
@@ -163,6 +163,35 @@
         let currentSearchQuery = '';
         let currentFloor = 'PB';
 
+        const DEFAULT_HERO_CFG = {
+            side_cols: 2,
+            side_rows: 2,
+            transition_ms: 4500,
+            fade_ms: 600,
+            sections: {
+                order: ['inicio', 'directorio', 'mapa'],
+                show_hero: true,
+                show_directory: true,
+                show_map: true
+            },
+            hero: {
+                badge_text: 'Centro Comercial Dicentro',
+                title: 'Todo para tu hogar, remodelación y diseño',
+                subtitle: 'Encuentra locales especializados en acabados, decoración, iluminación y más en Guayaquil.',
+                cta_primary_text: 'Explorar Tiendas',
+                cta_primary_url: '#directorio',
+                cta_secondary_text: 'Ver Plano',
+                cta_secondary_url: '#mapa',
+                photos: []
+            },
+            side_banners: [
+                { id: 1, title: 'Acabados y Pisos', photos: [] },
+                { id: 2, title: 'Decoración y Hogar', photos: [] },
+                { id: 3, title: 'Iluminación', photos: [] },
+                { id: 4, title: 'Proyectos y Diseño', photos: [] }
+            ]
+        };
+
         document.addEventListener('DOMContentLoaded', async () => {
             await cargarHeroSliders();
             await cargarCategoriasWeb();
@@ -242,102 +271,117 @@
         }
 
         async function cargarHeroSliders() {
+            let cfg = DEFAULT_HERO_CFG;
             try {
                 const res = await fetch('/api/web/hero-layout');
-                if (!res.ok) return;
-                const cfg = await res.json();
-
-                const mainGrid = document.getElementById('hero-main-grid');
-                const primaryCol = document.getElementById('hero-primary-col');
-                const sideCol = document.getElementById('hero-side-col');
-
-                if (mainGrid) {
-                    mainGrid.style.setProperty('--hero-grid-cols', cfg.grid_cols);
-                    mainGrid.style.setProperty('--hero-main-span', cfg.main_col_span);
-                    mainGrid.style.setProperty('--hero-side-span', cfg.side_col_span);
-                    mainGrid.style.setProperty('--side-grid-cols', cfg.side_cols);
-                    mainGrid.style.setProperty('--side-grid-rows', cfg.side_rows);
-                }
-
-                if (cfg.sections) {
-                    const heroEl = document.getElementById('inicio');
-                    const dirEl = document.getElementById('directorio');
-                    const mapEl = document.getElementById('mapa');
-                    const mainEl = document.querySelector('main');
-
-                    if (heroEl) heroEl.style.display = cfg.sections.show_hero ? '' : 'none';
-                    if (dirEl) dirEl.style.display = cfg.sections.show_directory ? '' : 'none';
-                    if (mapEl) mapEl.style.display = cfg.sections.show_map ? '' : 'none';
-
-                    if (mainEl && Array.isArray(cfg.sections.order)) {
-                        cfg.sections.order.forEach((sectionId) => {
-                            const node = document.getElementById(sectionId);
-                            if (node) mainEl.appendChild(node);
-                        });
-                    }
-                }
-
-                const badgeEl = document.getElementById('hero-badge');
-                const titleEl = document.getElementById('hero-title');
-                const subtitleEl = document.getElementById('hero-subtitle');
-                const cta1 = document.getElementById('hero-cta-primary');
-                const cta1Text = document.getElementById('hero-cta-primary-text');
-                const cta2 = document.getElementById('hero-cta-secondary');
-                const cta2Text = document.getElementById('hero-cta-secondary-text');
-
-                if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero?.badge_text || ''}`;
-                if (titleEl) titleEl.textContent = cfg.hero?.title || '';
-                if (subtitleEl) subtitleEl.textContent = cfg.hero?.subtitle || '';
-                if (cta1 && cfg.hero?.cta_primary_url) cta1.href = cfg.hero.cta_primary_url;
-                if (cta1Text) cta1Text.textContent = cfg.hero?.cta_primary_text || '';
-                if (cta2 && cfg.hero?.cta_secondary_url) cta2.href = cfg.hero.cta_secondary_url;
-                if (cta2Text) cta2Text.textContent = cfg.hero?.cta_secondary_text || '';
-
-                mountSlider(
-                    document.getElementById('hero-primary-slides'),
-                    document.getElementById('hero-primary-dots'),
-                    cfg.hero?.photos || [],
-                    cfg.transition_ms,
-                    cfg.fade_ms,
-                    primaryCol
-                );
-
-                if (sideCol && Array.isArray(cfg.side_banners)) {
-                    sideCol.innerHTML = '';
-                    cfg.side_banners.forEach((banner) => {
-                        const card = document.createElement('div');
-                        card.className = 'relative overflow-hidden rounded-2xl min-h-[210px] bg-brand-navy text-white flex flex-col justify-between p-4 shadow-md group';
-
-                        const slidesWrap = document.createElement('div');
-                        slidesWrap.className = 'absolute inset-0 z-0';
-
-                        const overlay = document.createElement('div');
-                        overlay.className = 'absolute inset-0 z-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent';
-
-                        const dotsWrap = document.createElement('div');
-                        dotsWrap.className = 'relative z-10 flex items-center justify-end gap-1.5';
-
-                        const label = document.createElement('span');
-                        label.className = 'relative z-10 text-xs sm:text-sm font-extrabold tracking-tight drop-shadow';
-                        label.textContent = banner.title || '';
-
-                        card.appendChild(slidesWrap);
-                        card.appendChild(overlay);
-                        card.appendChild(dotsWrap);
-                        card.appendChild(label);
-                        sideCol.appendChild(card);
-
-                        mountSlider(slidesWrap, dotsWrap, banner.photos || [], cfg.transition_ms, cfg.fade_ms, card);
-                    });
+                if (res.ok) {
+                    const apiCfg = await res.json();
+                    cfg = {
+                        ...DEFAULT_HERO_CFG,
+                        ...apiCfg,
+                        sections: { ...DEFAULT_HERO_CFG.sections, ...(apiCfg.sections || {}) },
+                        hero: { ...DEFAULT_HERO_CFG.hero, ...(apiCfg.hero || {}) },
+                        side_banners: Array.isArray(apiCfg.side_banners) && apiCfg.side_banners.length
+                            ? apiCfg.side_banners
+                            : DEFAULT_HERO_CFG.side_banners
+                    };
                 }
             } catch (e) {
                 console.error('Error cargando configuración del hero:', e);
+            }
+
+            const sideCol = document.getElementById('hero-side-col');
+            const sideCols = Number(cfg.side_cols) || 2;
+            const sideRows = Number(cfg.side_rows) || 2;
+
+            if (sideCol) {
+                sideCol.style.gridTemplateColumns = `repeat(${sideCols}, minmax(0, 1fr))`;
+                sideCol.style.gridTemplateRows = `repeat(${sideRows}, minmax(220px, 1fr))`;
+            }
+
+            if (cfg.sections) {
+                const heroEl = document.getElementById('inicio');
+                const dirEl = document.getElementById('directorio');
+                const mapEl = document.getElementById('mapa');
+                const mainEl = document.querySelector('main');
+
+                if (heroEl) heroEl.style.display = cfg.sections.show_hero !== false ? '' : 'none';
+                if (dirEl) dirEl.style.display = cfg.sections.show_directory !== false ? '' : 'none';
+                if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
+
+                if (mainEl && Array.isArray(cfg.sections.order)) {
+                    cfg.sections.order.forEach((sectionId) => {
+                        const node = document.getElementById(sectionId);
+                        if (node) mainEl.appendChild(node);
+                    });
+                }
+            }
+
+            const badgeEl = document.getElementById('hero-badge');
+            const titleEl = document.getElementById('hero-title');
+            const subtitleEl = document.getElementById('hero-subtitle');
+            const cta1 = document.getElementById('hero-cta-primary');
+            const cta1Text = document.getElementById('hero-cta-primary-text');
+            const cta2 = document.getElementById('hero-cta-secondary');
+            const cta2Text = document.getElementById('hero-cta-secondary-text');
+
+            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero?.badge_text || DEFAULT_HERO_CFG.hero.badge_text}`;
+            if (titleEl) titleEl.textContent = cfg.hero?.title || DEFAULT_HERO_CFG.hero.title;
+            if (subtitleEl) subtitleEl.textContent = cfg.hero?.subtitle || DEFAULT_HERO_CFG.hero.subtitle;
+            if (cta1 && cfg.hero?.cta_primary_url) cta1.href = cfg.hero.cta_primary_url;
+            if (cta1Text) cta1Text.textContent = cfg.hero?.cta_primary_text || DEFAULT_HERO_CFG.hero.cta_primary_text;
+            if (cta2 && cfg.hero?.cta_secondary_url) cta2.href = cfg.hero.cta_secondary_url;
+            if (cta2Text) cta2Text.textContent = cfg.hero?.cta_secondary_text || DEFAULT_HERO_CFG.hero.cta_secondary_text;
+
+            const primaryCol = document.getElementById('hero-primary-col');
+            const intervalMs = Number(cfg.transition_ms) || 4500;
+            const fadeMs = Number(cfg.fade_ms) || 600;
+
+            mountSlider(
+                document.getElementById('hero-primary-slides'),
+                document.getElementById('hero-primary-dots'),
+                cfg.hero?.photos || [],
+                intervalMs,
+                fadeMs,
+                primaryCol
+            );
+
+            if (sideCol) {
+                sideCol.innerHTML = '';
+                const totalSlots = Math.max(sideCols * sideRows, cfg.side_banners.length);
+                for (let i = 0; i < totalSlots; i++) {
+                    const banner = cfg.side_banners[i] || { id: i + 1, title: `Banner ${i + 1}`, photos: [] };
+                    const card = document.createElement('div');
+                    card.className = 'relative overflow-hidden rounded-2xl min-h-[220px] bg-gradient-to-br from-slate-900 via-slate-800 to-brand-navy text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group';
+
+                    const slidesWrap = document.createElement('div');
+                    slidesWrap.className = 'absolute inset-0 z-0';
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute inset-0 z-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent';
+
+                    const dotsWrap = document.createElement('div');
+                    dotsWrap.className = 'relative z-10 flex items-center justify-end gap-1.5';
+
+                    const label = document.createElement('span');
+                    label.className = 'relative z-10 text-xs sm:text-sm font-extrabold tracking-tight text-white drop-shadow';
+                    label.textContent = banner.title || `Banner ${i + 1}`;
+
+                    card.appendChild(slidesWrap);
+                    card.appendChild(overlay);
+                    card.appendChild(dotsWrap);
+                    card.appendChild(label);
+                    sideCol.appendChild(card);
+
+                    mountSlider(slidesWrap, dotsWrap, banner.photos || [], intervalMs, fadeMs, card);
+                }
             }
         }
 
         async function cargarCategoriasWeb() {
             try {
                 const res = await fetch('/api/web/categorias');
+                if (!res.ok) return;
                 CATEGORIES_DATA = await res.json();
                 const contenedor = document.getElementById('contenedor-categorias');
 
@@ -363,6 +407,7 @@
         async function cargarTiendasBackend() {
             try {
                 const res = await fetch('/api/web/tiendas');
+                if (!res.ok) return;
                 STORES_DATA = await res.json();
                 renderStores();
                 renderFloorMap('PB');

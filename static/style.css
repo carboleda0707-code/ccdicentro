@@ -4,7 +4,6 @@ html, body {
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Colores de marca Dicentro */
 :root {
     --brand-navy: #0F172A;
     --brand-gold: #D97706;
@@ -14,7 +13,6 @@ html, body {
     --brand-light-bg: #F8FAFC;
 }
 
-/* Scrollbar general */
 ::-webkit-scrollbar {
     width: 8px;
     height: 6px;
@@ -33,7 +31,6 @@ html, body {
     background: #94a3b8;
 }
 
-/* Ocultar barra horizontal en categorías */
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
@@ -43,7 +40,6 @@ html, body {
     scrollbar-width: none;
 }
 
-/* Tarjetas de tiendas y mapas */
 .store-card {
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
@@ -58,7 +54,6 @@ html, body {
     border-color: var(--brand-gold);
 }
 
-/* Slots interactivos para el mapa por plantas */
 .store-map-slot,
 .map-slot {
     transition: all 0.25s ease-in-out;
@@ -72,43 +67,34 @@ html, body {
     cursor: pointer;
 }
 
-/* Grid dinámico del Hero (2 columnas en desktop, controlado por variables CSS) */
+/* 2 columnas principales en desktop: izquierda grande + derecha 2x2 */
 .hero-split-grid {
     display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     align-items: stretch;
 }
 
 @media (min-width: 1024px) {
     .hero-split-grid {
-        grid-template-columns: repeat(var(--hero-grid-cols, 12), minmax(0, 1fr));
-    }
-
-    .hero-primary-col {
-        grid-column: span var(--hero-main-span, 7) / span var(--hero-main-span, 7);
-    }
-
-    .hero-side-col {
-        grid-column: span var(--hero-side-span, 5) / span var(--hero-side-span, 5);
-        grid-template-columns: repeat(var(--side-grid-cols, 2), minmax(0, 1fr));
-        grid-template-rows: repeat(var(--side-grid-rows, 2), minmax(0, 1fr));
+        grid-template-columns: 1.35fr 1fr;
     }
 }
 
 .hero-side-col {
     display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(220px, 1fr));
     gap: 1rem;
 }
 
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (max-width: 639px) {
     .hero-side-col {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
     }
 }
 
-/* Frames del slider con transición suave */
 .slider-frame {
     position: absolute;
     inset: 0;
