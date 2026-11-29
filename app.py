@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from dotenv import load_dotenv
 from modules.db_connection import init_db, get_db_connection
+from modules.hero_config import get_hero_layout_config
 from admin_panel import router as admin_router
 from modules.gestor_categoria import router as cat_router
 from modules.gestor_tienda import router as store_router
@@ -68,6 +69,11 @@ templates = Jinja2Templates(directory=templates_dir)
 @app.get("/", response_class=HTMLResponse)
 async def leer_raiz(request: Request):
     return templates.TemplateResponse(request, "index.html", {"title": app_title})
+
+
+@app.get("/api/web/hero-layout")
+async def api_hero_layout():
+    return get_hero_layout_config()
 
 
 @app.get("/api/web/tiendas")

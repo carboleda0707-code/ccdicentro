@@ -12,7 +12,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="/static/css/style.css">
+
     <script>
         tailwind.config = {
             theme: {
@@ -35,16 +37,6 @@
             }
         }
     </script>
-    <style>
-        ::-webkit-scrollbar { width: 8px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .store-map-slot { transition: all 0.25s ease-in-out; }
-        .store-map-slot:hover { transform: scale(1.02); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
-    </style>
 </head>
 <body class="bg-brand-lightBg font-sans text-slate-800 antialiased flex flex-col min-h-screen">
 
@@ -89,31 +81,35 @@
     </header>
 
     <main class="flex-grow">
-        <!-- HERO -->
-        <section id="inicio" class="relative bg-brand-navy overflow-hidden">
-            <div class="absolute inset-0 z-0 opacity-40">
-                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=80" alt="Dicentro" class="w-full h-full object-cover">
-            </div>
-            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32 flex flex-col items-start justify-center">
-                <span class="inline-block bg-brand-gold/90 text-white font-bold text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
-                    <i class="fa-solid fa-house-chimney-window mr-1.5"></i> Especialistas en Decoración & Acabados
-                </span>
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-3xl">
-                    Todo para remodelar y decorar tu hogar en un solo lugar
-                </h1>
-                <p class="mt-4 text-lg sm:text-xl text-slate-200 max-w-2xl font-light">
-                    Encuentra las mejores marcas en porcelanatos, iluminación, muebles, acabados de lujo y asesoría experta en Guayaquil.
-                </p>
-                <div class="mt-8 flex flex-wrap gap-4">
-                    <a href="#directorio" class="bg-brand-gold hover:bg-brand-goldHover text-white font-bold text-base px-7 py-3.5 rounded-xl shadow-lg transition duration-300 flex items-center space-x-2">
-                        <span>Explorar Tiendas</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </a>
-                    <a href="#mapa" class="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md font-semibold text-base px-7 py-3.5 rounded-xl border border-white/20 transition duration-300 flex items-center space-x-2">
-                        <i class="fa-solid fa-map-location-dot"></i>
-                        <span>Ver Plano Interactivo</span>
-                    </a>
+        <!-- HERO EN 2 COLUMNAS + 4 BANNERS PUBLICITARIOS (2x2) CON SLIDER DE 3 FOTOS -->
+        <section id="inicio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+            <div id="hero-main-grid" class="hero-split-grid">
+                <!-- Columna 1: Banner Principal con Slider -->
+                <div id="hero-primary-col" class="hero-primary-col relative bg-brand-navy rounded-2xl overflow-hidden min-h-[420px] lg:min-h-[520px] flex flex-col justify-between p-6 sm:p-10 shadow-lg">
+                    <div id="hero-primary-slides" class="absolute inset-0 z-0"></div>
+                    <div class="absolute inset-0 z-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-slate-950/25"></div>
+
+                    <div class="relative z-10 my-auto max-w-2xl">
+                        <span id="hero-badge" class="inline-block bg-brand-gold/90 text-white font-bold text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4"></span>
+                        <h1 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight"></h1>
+                        <p id="hero-subtitle" class="mt-4 text-sm sm:text-base lg:text-lg text-slate-200 max-w-xl font-light"></p>
+                        <div class="mt-7 flex flex-wrap gap-3">
+                            <a id="hero-cta-primary" href="#directorio" class="bg-brand-gold hover:bg-brand-goldHover text-white font-bold text-sm px-6 py-3 rounded-xl shadow-lg transition duration-300 flex items-center space-x-2">
+                                <span id="hero-cta-primary-text"></span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                            <a id="hero-cta-secondary" href="#mapa" class="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md font-semibold text-sm px-6 py-3 rounded-xl border border-white/20 transition duration-300 flex items-center space-x-2">
+                                <i class="fa-solid fa-map-location-dot"></i>
+                                <span id="hero-cta-secondary-text"></span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div id="hero-primary-dots" class="relative z-10 flex items-center gap-2 pt-4"></div>
                 </div>
+
+                <!-- Columna 2: Grid configurable (2 filas x 2 columnas = 4 banners con 3 fotos cada uno) -->
+                <div id="hero-side-col" class="hero-side-col"></div>
             </div>
         </section>
 
@@ -181,10 +177,146 @@
         let currentFloor = 'PB';
 
         document.addEventListener('DOMContentLoaded', async () => {
+            await cargarHeroSliders();
             await cargarCategoriasWeb();
             await cargarTiendasBackend();
             setupSearchInput();
         });
+
+        function focusSearch() {
+            setTimeout(() => {
+                const input = document.getElementById('store-search-input');
+                if (input) input.focus();
+            }, 250);
+        }
+
+        function mountSlider(containerEl, dotsEl, photos, intervalMs, fadeMs, pauseEl) {
+            containerEl.innerHTML = '';
+            if (dotsEl) dotsEl.innerHTML = '';
+
+            const slides = photos.map((url, idx) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = `Banner ${idx + 1}`;
+                img.className = 'slider-frame';
+                img.style.transitionDuration = `${fadeMs}ms`;
+                img.style.opacity = idx === 0 ? '1' : '0';
+                containerEl.appendChild(img);
+
+                let dot = null;
+                if (dotsEl) {
+                    dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.setAttribute('aria-label', `Ir a imagen ${idx + 1}`);
+                    dot.className = `h-2 rounded-full transition-all ${idx === 0 ? 'w-6 bg-brand-gold' : 'w-2 bg-white/50 hover:bg-white/80'}`;
+                    dot.addEventListener('click', () => goTo(idx));
+                    dotsEl.appendChild(dot);
+                }
+                return { img, dot };
+            });
+
+            let current = 0;
+            let timerId = null;
+
+            function goTo(nextIdx) {
+                slides[current].img.style.opacity = '0';
+                if (slides[current].dot) {
+                    slides[current].dot.className = 'h-2 w-2 rounded-full bg-white/50 hover:bg-white/80 transition-all';
+                }
+                current = (nextIdx + slides.length) % slides.length;
+                slides[current].img.style.opacity = '1';
+                if (slides[current].dot) {
+                    slides[current].dot.className = 'h-2 w-6 rounded-full bg-brand-gold transition-all';
+                }
+            }
+
+            function startAutoplay() {
+                if (slides.length <= 1 || timerId) return;
+                timerId = setInterval(() => goTo(current + 1), intervalMs);
+            }
+
+            function stopAutoplay() {
+                if (timerId) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
+            }
+
+            if (pauseEl && slides.length > 1) {
+                pauseEl.addEventListener('mouseenter', stopAutoplay);
+                pauseEl.addEventListener('mouseleave', startAutoplay);
+            }
+
+            startAutoplay();
+        }
+
+        async function cargarHeroSliders() {
+            try {
+                const res = await fetch('/api/web/hero-layout');
+                if (!res.ok) return;
+                const cfg = await res.json();
+
+                const mainGrid = document.getElementById('hero-main-grid');
+                const primaryCol = document.getElementById('hero-primary-col');
+                const sideCol = document.getElementById('hero-side-col');
+
+                mainGrid.style.setProperty('--hero-grid-cols', cfg.grid_cols);
+                mainGrid.style.setProperty('--hero-main-span', cfg.main_col_span);
+                mainGrid.style.setProperty('--hero-side-span', cfg.side_col_span);
+                mainGrid.style.setProperty('--side-grid-cols', cfg.side_cols);
+                mainGrid.style.setProperty('--side-grid-rows', cfg.side_rows);
+
+                document.getElementById('hero-badge').innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero.badge_text}`;
+                document.getElementById('hero-title').textContent = cfg.hero.title;
+                document.getElementById('hero-subtitle').textContent = cfg.hero.subtitle;
+
+                const cta1 = document.getElementById('hero-cta-primary');
+                cta1.href = cfg.hero.cta_primary_url;
+                document.getElementById('hero-cta-primary-text').textContent = cfg.hero.cta_primary_text;
+
+                const cta2 = document.getElementById('hero-cta-secondary');
+                cta2.href = cfg.hero.cta_secondary_url;
+                document.getElementById('hero-cta-secondary-text').textContent = cfg.hero.cta_secondary_text;
+
+                mountSlider(
+                    document.getElementById('hero-primary-slides'),
+                    document.getElementById('hero-primary-dots'),
+                    cfg.hero.photos,
+                    cfg.transition_ms,
+                    cfg.fade_ms,
+                    primaryCol
+                );
+
+                sideCol.innerHTML = '';
+                cfg.side_banners.forEach((banner) => {
+                    const card = document.createElement('div');
+                    card.className = 'relative overflow-hidden rounded-2xl min-h-[210px] bg-brand-navy text-white flex flex-col justify-between p-4 shadow-md group';
+
+                    const slidesWrap = document.createElement('div');
+                    slidesWrap.className = 'absolute inset-0 z-0';
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'absolute inset-0 z-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent';
+
+                    const dotsWrap = document.createElement('div');
+                    dotsWrap.className = 'relative z-10 flex items-center justify-end gap-1.5';
+
+                    const label = document.createElement('span');
+                    label.className = 'relative z-10 text-xs sm:text-sm font-extrabold tracking-tight drop-shadow';
+                    label.textContent = banner.title;
+
+                    card.appendChild(slidesWrap);
+                    card.appendChild(overlay);
+                    card.appendChild(dotsWrap);
+                    card.appendChild(label);
+                    sideCol.appendChild(card);
+
+                    mountSlider(slidesWrap, dotsWrap, banner.photos, cfg.transition_ms, cfg.fade_ms, card);
+                });
+            } catch (e) {
+                console.error('Error cargando configuración del hero:', e);
+            }
+        }
 
         async function cargarCategoriasWeb() {
             try {
@@ -261,7 +393,7 @@
                 card.innerHTML = `
                     <div>
                         <div class="h-40 bg-slate-100 relative overflow-hidden">
-                            <img src="${store.logo_url || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600'}" alt="${store.name}" class="w-full h-full object-cover">
+                            <img src="${store.logo_url || ''}" alt="${store.name}" class="w-full h-full object-cover">
                             <span class="absolute top-3 left-3 text-[10px] font-extrabold bg-white/90 backdrop-blur-xs text-brand-navy px-2.5 py-1 rounded-md uppercase">${store.category_name || 'General'}</span>
                         </div>
                         <div class="p-5">
@@ -269,12 +401,12 @@
                                 <h3 class="text-base font-bold text-brand-navy">${store.name}</h3>
                                 <span class="text-[11px] font-bold text-brand-gold bg-amber-50 px-2 py-0.5 rounded">Local ${store.local_number}</span>
                             </div>
-                            <p class="text-xs text-slate-500 line-clamp-2 mt-1">${store.description || 'Sin descripción disponible.'}</p>
+                            <p class="text-xs text-slate-500 line-clamp-2 mt-1">${store.description || ''}</p>
                         </div>
                     </div>
                     <div class="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span class="text-slate-400"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${store.hours || '09:00 - 19:00'}</span>
-                        <a href="https://wa.me/593${store.whatsapp || '980000001'}" target="_blank" class="font-bold text-emerald-600 hover:underline flex items-center gap-1">
+                        <span class="text-slate-400"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${store.hours || ''}</span>
+                        <a href="https://wa.me/593${store.whatsapp || ''}" target="_blank" class="font-bold text-emerald-600 hover:underline flex items-center gap-1">
                             <i class="fa-brands fa-whatsapp"></i> WhatsApp
                         </a>
                     </div>
@@ -322,7 +454,7 @@
             const btn = document.getElementById('map-detail-action-btn');
             btn.disabled = false;
             btn.className = "w-full bg-brand-gold hover:bg-brand-goldHover text-white py-2.5 rounded-xl text-xs font-bold transition";
-            btn.innerText = `Contactar (${store.whatsapp || 'Ver Local'})`;
+            btn.innerText = `Contactar (${store.whatsapp || ''})`;
         }
     </script>
 </body>

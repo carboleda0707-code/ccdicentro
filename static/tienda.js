@@ -1,113 +1,240 @@
-# 2. Crear tienda.js (Lógica frontend idéntica al patrón Fajas Isabella adaptada al CC Dicentro)
-tienda_js_code = """const API_TIENDAS = "/api/web/tiendas";
+const API_TIENDAS = "/api/web/tiendas";
 const API_CATEGORIAS = "/api/web/categorias";
 const API_PROMOS = "/api/web/promociones";
+const API_HERO_LAYOUT = "/api/web/hero-layout";
 
 let tiendas = [];
 let categorias = [];
+let promociones = [];
 let plantaActual = "Planta Baja";
-let currentSlideIndex = 0;
-let slideTimer = null;
-
-const slidesHero = [
-    { tag: "Especialistas en Decoración", titulo: "Todo para remodelar y decorar tu hogar en un solo lugar", desc: "Encuentra porcelanatos, iluminación, muebles, acabados de lujo y asesoría experta en Guayaquil.", img: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1600&q=80" },
-    { tag: "Showroom Exclusivo", titulo: "Pisos y Acabados de Alta Gama", desc: "Renueva tus espacios con materiales duraderos y de diseño europeo directamente en Guayaquil.", img: "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1600&q=80" },
-    { tag: "Iluminación & Confort", titulo: "Ambientes Modernos y Eficientes", desc: "Soluciones completas de iluminación arquitectónica y domótica para residencias y oficinas.", img: "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1600&q=80" },
-    { tag: "Gastronomía & Cafés", titulo: "Disfruta un Momento Agradable", desc: "Visita nuestra zona de restaurantes y cafeterías con parqueo seguro y amplio.", img: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80" }
-];
+const sliderTimers = [];
 
 document.addEventListener("DOMContentLoaded", () => {
     inicializarDicentro();
 });
 
 async function inicializarDicentro() {
-    iniciarHeroSlider();
+    await cargarHeroDesdeEntorno();
     await cargarDatos();
     irAInicio();
 }
 
-function iniciarHeroSlider() {
-    if (slideTimer) clearInterval(slideTimer);
-    slideTimer = setInterval(() => {
-        currentSlideIndex = (currentSlideIndex + 1) % slidesHero.length;
-        actualizarSlideUI(currentSlideIndex);
-    }, 5000);
+function limpiarSliders() {
+    while (sliderTimers.length > 0) {
+        const timerId = sliderTimers.pop();
+        clearInterval(timerId);
+    }
 }
 
-function cambiarSlide(index) {
-    currentSlideIndex = index;
-    actualizarSlideUI(currentSlideIndex);
-    iniciarHeroSlider();
+function montarSlider(containerEl, dotsEl, photos, intervalMs, fadeMs, pauseEl) {
+    if (!containerEl) return;
+    containerEl.innerHTML = "";
+    if (dotsEl) dotsEl.innerHTML = "";
+
+    const validPhotos = Array.isArray(photos) ? photos.filter(Boolean) : [];
+    if (validPhotos.length === 0) return;
+
+    const slides = validPhotos.map((url, idx) => {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = `Slide ${idx + 1}`;
+        img.className = "slider-frame";
+        img.style.transitionDuration = `${fadeMs}ms`;
+        img.style.opacity = idx === 0 ? "1" : "0";
+        containerEl.appendChild(img);
+
+        let dot = null;
+        if (dotsEl) {
+            dot = document.createElement("button");
+            dot.type = "button";
+            dot.setAttribute("aria-label", `Ir a slide ${idx + 1}`);
+            dot.className = idx === 0
+                ? "h-2.5 w-6 rounded-full bg-amber-500 transition-all cursor-pointer"
+                : "h-2.5 w-2.5 rounded-full bg-white/50 hover:bg-white/80 transition-all cursor-pointer";
+            dot.addEventListener("click", () => goTo(idx));
+            dotsEl.appendChild(dot);
+        }
+        return { img, dot };
+    });
+
+    let current = 0;
+    let timerId = null;
+
+    function goTo(nextIdx) {
+        slides[current].img.style.opacity = "0";
+        if (slides[current].dot) {
+            slides[current].dot.className = "h-2.5 w-2.5 rounded-full bg-white/50 hover:bg-white/80 transition-all cursor-pointer";
+        }
+        current = (nextIdx + slides.length) % slides.length;
+        slides[current].img.style.opacity = "1";
+        if (slides[current].dot) {
+            slides[current].dot.className = "h-2.5 w-6 rounded-full bg-amber-500 transition-all cursor-pointer";
+        }
+    }
+
+    function startAutoplay() {
+        if (slides.length <= 1 || timerId) return;
+        timerId = setInterval(() => goTo(current + 1), intervalMs);
+        sliderTimers.push(timerId);
+    }
+
+    function stopAutoplay() {
+        if (timerId) {
+            clearInterval(timerId);
+            const idx = sliderTimers.indexOf(timerId);
+            if (idx !== -1) sliderTimers.splice(idx, 1);
+            timerId = null;
+        }
+    }
+
+    if (pauseEl && slides.length > 1) {
+        pauseEl.addEventListener("mouseenter", stopAutoplay);
+        pauseEl.addEventListener("mouseleave", startAutoplay);
+    }
+
+    startAutoplay();
 }
 
-function actualizarSlideUI(idx) {
-    const slide = slidesHero[idx];
-    const imgEl = document.getElementById('hero-slider-img');
-    const badgeEl = document.getElementById('hero-badge');
-    const titleEl = document.getElementById('hero-title');
-    const descEl = document.getElementById('hero-desc');
-    const dotsEl = document.getElementById('hero-dots');
+async function cargarHeroDesdeEntorno() {
+    try {
+        limpiarSliders();
+        const res = await fetch(API_HERO_LAYOUT);
+        if (!res.ok) return;
+        const cfg = await res.json();
 
-    if (imgEl) imgEl.src = slide.img;
-    if (badgeEl) badgeEl.innerText = slide.tag;
-    if (titleEl) titleEl.innerText = slide.titulo;
-    if (descEl) descEl.innerText = slide.desc;
+        const mainGrid = document.getElementById("hero-main-grid");
+        const primaryCol = document.getElementById("hero-primary-col");
+        const sideCol = document.getElementById("hero-side-col");
 
-    if (dotsEl) {
-        let dotsHtml = '';
-        slidesHero.forEach((_, i) => {
-            let activeClass = i === idx ? 'bg-amber-500 w-6' : 'bg-white/50 w-2.5';
-            dotsHtml += `<span class="h-2.5 rounded-full ${activeClass} transition-all cursor-pointer" onclick="cambiarSlide(${i})"></span>`;
-        });
-        dotsEl.innerHTML = dotsHtml;
+        if (mainGrid) {
+            mainGrid.style.setProperty("--hero-grid-cols", cfg.grid_cols);
+            mainGrid.style.setProperty("--hero-main-span", cfg.main_col_span);
+            mainGrid.style.setProperty("--hero-side-span", cfg.side_col_span);
+            mainGrid.style.setProperty("--side-grid-cols", cfg.side_cols);
+            mainGrid.style.setProperty("--side-grid-rows", cfg.side_rows);
+        }
+
+        const badgeEl = document.getElementById("hero-badge");
+        const titleEl = document.getElementById("hero-title");
+        const descEl = document.getElementById("hero-subtitle") || document.getElementById("hero-desc");
+        const cta1El = document.getElementById("hero-cta-primary");
+        const cta1TextEl = document.getElementById("hero-cta-primary-text");
+        const cta2El = document.getElementById("hero-cta-secondary");
+        const cta2TextEl = document.getElementById("hero-cta-secondary-text");
+
+        if (badgeEl && cfg.hero?.badge_text) {
+            badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero.badge_text}`;
+        }
+        if (titleEl && cfg.hero?.title) {
+            titleEl.textContent = cfg.hero.title;
+        }
+        if (descEl && cfg.hero?.subtitle) {
+            descEl.textContent = cfg.hero.subtitle;
+        }
+        if (cta1El && cfg.hero?.cta_primary_url) {
+            cta1El.href = cfg.hero.cta_primary_url;
+        }
+        if (cta1TextEl && cfg.hero?.cta_primary_text) {
+            cta1TextEl.textContent = cfg.hero.cta_primary_text;
+        }
+        if (cta2El && cfg.hero?.cta_secondary_url) {
+            cta2El.href = cfg.hero.cta_secondary_url;
+        }
+        if (cta2TextEl && cfg.hero?.cta_secondary_text) {
+            cta2TextEl.textContent = cfg.hero.cta_secondary_text;
+        }
+
+        montarSlider(
+            document.getElementById("hero-primary-slides"),
+            document.getElementById("hero-primary-dots"),
+            cfg.hero?.photos || [],
+            cfg.transition_ms,
+            cfg.fade_ms,
+            primaryCol
+        );
+
+        if (sideCol && Array.isArray(cfg.side_banners)) {
+            sideCol.innerHTML = "";
+            cfg.side_banners.forEach((banner) => {
+                const card = document.createElement("div");
+                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md group";
+
+                const slidesWrap = document.createElement("div");
+                slidesWrap.className = "absolute inset-0 z-0";
+
+                const overlay = document.createElement("div");
+                overlay.className = "absolute inset-0 z-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent";
+
+                const dotsWrap = document.createElement("div");
+                dotsWrap.className = "relative z-10 flex items-center justify-end gap-1.5";
+
+                const label = document.createElement("span");
+                label.className = "relative z-10 text-xs sm:text-sm font-extrabold tracking-tight drop-shadow";
+                label.textContent = banner.title || "";
+
+                card.appendChild(slidesWrap);
+                card.appendChild(overlay);
+                card.appendChild(dotsWrap);
+                card.appendChild(label);
+                sideCol.appendChild(card);
+
+                montarSlider(slidesWrap, dotsWrap, banner.photos || [], cfg.transition_ms, cfg.fade_ms, card);
+            });
+        }
+    } catch (e) {
+        console.error("Error cargando hero desde entorno:", e);
     }
 }
 
 async function cargarDatos() {
     try {
-        const [resTiendas, resCats] = await Promise.allSettled([
+        const [resTiendas, resCats, resPromos] = await Promise.allSettled([
             fetch(API_TIENDAS),
-            fetch(API_CATEGORIAS)
+            fetch(API_CATEGORIAS),
+            fetch(API_PROMOS)
         ]);
 
-        tiendas = resTiendas.status === 'fulfilled' && resTiendas.value.ok ? await resTiendas.value.json() : [
-            { id: 1, name: "Cerámicas Andinas", local_number: "PB-02", floor_level: "Planta Baja", category_name: "Acabados & Construcción", description: "Pisos, porcelanatos y revestimientos importados.", phone: "(04) 268-0101", whatsapp: "593980000001" },
-            { id: 2, name: "Muebles & Confort", local_number: "PA-05", floor_level: "Planta Alta", category_name: "Hogar & Muebles", description: "Salas modulares, comedores y diseño a medida.", phone: "(04) 268-0202", whatsapp: "593980000002" },
-            { id: 3, name: "Iluminación Pro", local_number: "PB-12", floor_level: "Planta Baja", category_name: "Iluminación & Diseño", description: "Lámparas decorativas y tecnología LED arquitectónica.", phone: "(04) 268-0303", whatsapp: "593980000003" }
-        ];
+        tiendas = resTiendas.status === "fulfilled" && resTiendas.value.ok
+            ? await resTiendas.value.json()
+            : [];
 
-        categorias = resCats.status === 'fulfilled' && resCats.value.ok ? await resCats.value.json() : [
-            { name: "Hogar & Muebles", icon: "🛋️", description: "Salas, dormitorios y decoración" },
-            { name: "Acabados & Construcción", icon: "🧱", description: "Porcelanatos, grifería y pisos" },
-            { name: "Iluminación & Diseño", icon: "💡", description: "Lámparas y diseño lumínico" },
-            { name: "Gastronomía & Cafés", icon: "☕", description: "Cafeterías y restaurantes" }
-        ];
+        categorias = resCats.status === "fulfilled" && resCats.value.ok
+            ? await resCats.value.json()
+            : [];
+
+        promociones = resPromos.status === "fulfilled" && resPromos.value.ok
+            ? await resPromos.value.json()
+            : [];
 
         renderizarCategoriasHome();
         renderizarDirectorio(tiendas);
         poblarSelectorSubcategorias();
         renderizarPlanoMapa(plantaActual);
-
     } catch (e) {
-        console.error("Error cargando datos del CC Dicentro:", e);
+        console.error("Error cargando datos:", e);
     }
 }
 
 function renderizarCategoriasHome() {
-    const grid = document.getElementById('categorias-grid-home');
+    const grid = document.getElementById("categorias-grid-home");
     if (!grid) return;
 
-    grid.innerHTML = categorias.map(c => `
+    if (categorias.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Sin categorías disponibles.</div>`;
+        return;
+    }
+
+    grid.innerHTML = categorias.map((c) => `
         <div onclick="filtrarCategoria('${c.name}')" class="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-center cursor-pointer hover:bg-slate-900 hover:text-white transition-all group shadow-xs">
-            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center text-xl mx-auto mb-2 group-hover:bg-amber-600 group-hover:text-white transition">${c.icon || '📂'}</div>
+            <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center text-xl mx-auto mb-2 group-hover:bg-amber-600 group-hover:text-white transition">${c.icon || ""}</div>
             <h3 class="text-xs font-bold text-slate-900 group-hover:text-white">${c.name}</h3>
-            <p class="text-[10px] text-slate-500 group-hover:text-slate-300 mt-1">${c.description || ''}</p>
+            <p class="text-[10px] text-slate-500 group-hover:text-slate-300 mt-1">${c.description || ""}</p>
         </div>
-    `).join('');
+    `).join("");
 }
 
 function renderizarDirectorio(lista) {
-    const container = document.getElementById('catalog-container');
+    const container = document.getElementById("catalog-container");
     if (!container) return;
 
     if (lista.length === 0) {
@@ -115,246 +242,205 @@ function renderizarDirectorio(lista) {
         return;
     }
 
-    container.innerHTML = lista.map(t => `
+    container.innerHTML = lista.map((t) => `
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md uppercase">${t.category_name || 'General'}</span>
+                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md uppercase">${t.category_name || ""}</span>
                     <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Local ${t.local_number}</span>
                 </div>
                 <h3 class="text-base font-extrabold text-slate-900 mb-1">${t.name}</h3>
-                <p class="text-xs text-slate-600 line-clamp-2 mb-3">${t.description || 'Sin descripción detallada.'}</p>
+                <p class="text-xs text-slate-600 line-clamp-2 mb-3">${t.description || ""}</p>
             </div>
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span class="text-slate-500">🕒 09:00 - 19:00</span>
-                <button onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Ver Info ></button>
+                <span class="text-slate-500">${t.hours || ""}</span>
+                <button onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Ver Info &gt;</button>
             </div>
         </div>
-    `).join('');
+    `).join("");
 }
 
 function poblarSelectorSubcategorias() {
-    const select = document.getElementById('filtro-subcategoria');
+    const select = document.getElementById("filtro-subcategoria");
     if (!select) return;
 
-    let html = '<option value="TODOS">Todos los Locales</option>';
-    categorias.forEach(c => {
+    let html = `<option value="TODOS">Todos los Locales</option>`;
+    categorias.forEach((c) => {
         html += `<option value="${c.name}">${c.name}</option>`;
     });
     select.innerHTML = html;
 }
 
 function filtrarDirectorioSubcategoria() {
-    const val = document.getElementById('filtro-subcategoria').value;
-    if (val === 'TODOS') {
+    const select = document.getElementById("filtro-subcategoria");
+    if (!select) return;
+    const val = select.value;
+    if (val === "TODOS") {
         renderizarDirectorio(tiendas);
     } else {
-        const filtradas = tiendas.filter(t => (t.category_name || '').toLowerCase() === val.toLowerCase());
+        const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase() === val.toLowerCase());
         renderizarDirectorio(filtradas);
     }
 }
 
 function filtrarCategoria(cat) {
-    document.getElementById('secciones-intro-container').style.display = 'block';
-    document.getElementById('vista-dinamica').style.display = 'none';
-    document.getElementById('barra-categorias-container').style.display = 'block';
+    const intro = document.getElementById("secciones-intro-container");
+    const vista = document.getElementById("vista-dinamica");
+    const barra = document.getElementById("barra-categorias-container");
+    if (intro) intro.style.display = "block";
+    if (vista) vista.style.display = "none";
+    if (barra) barra.style.display = "block";
 
-    const filtradas = tiendas.filter(t => (t.category_name || '').toLowerCase().includes(cat.toLowerCase()));
+    const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase().includes(cat.toLowerCase()));
     renderizarDirectorio(filtradas.length > 0 ? filtradas : tiendas);
-    
-    document.getElementById('directorio').scrollIntoView({ behavior: 'smooth' });
+
+    const dir = document.getElementById("directorio");
+    if (dir) dir.scrollIntoView({ behavior: "smooth" });
 }
 
 function seleccionarPlanta(planta) {
     plantaActual = planta;
-    const btnBaja = document.getElementById('btn-planta-baja');
-    const btnAlta = document.getElementById('btn-planta-alta');
+    const btnBaja = document.getElementById("btn-planta-baja");
+    const btnAlta = document.getElementById("btn-planta-alta");
 
-    if (planta === 'Planta Baja') {
-        btnBaja.className = "bg-amber-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
-        btnAlta.className = "bg-slate-800 text-slate-300 px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
-    } else {
-        btnAlta.className = "bg-amber-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
-        btnBaja.className = "bg-slate-800 text-slate-300 px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
+    if (btnBaja && btnAlta) {
+        if (planta === "Planta Baja") {
+            btnBaja.className = "bg-amber-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
+            btnAlta.className = "bg-slate-800 text-slate-300 px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
+        } else {
+            btnAlta.className = "bg-amber-600 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
+            btnBaja.className = "bg-slate-800 text-slate-300 px-5 py-2 rounded-xl text-xs font-bold transition shadow-md";
+        }
     }
 
     renderizarPlanoMapa(planta);
 }
 
 function renderizarPlanoMapa(planta) {
-    const container = document.getElementById('plano-locales-container');
+    const container = document.getElementById("plano-locales-container");
     if (!container) return;
 
-    const localesPiso = tiendas.filter(t => (t.floor_level || '').toLowerCase() === planta.toLowerCase());
-
+    const localesPiso = tiendas.filter((t) => (t.floor_level || "").toLowerCase() === planta.toLowerCase());
     if (localesPiso.length === 0) {
         container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">No hay locales registrados en ${planta}.</div>`;
         return;
     }
 
-    container.innerHTML = localesPiso.map(t => `
+    container.innerHTML = localesPiso.map((t) => `
         <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-white hover:border-amber-500 transition">
             <div class="flex justify-between text-xs font-extrabold text-amber-500 mb-1">
                 <span>LOCAL ${t.local_number}</span>
-                <span>${t.category_name || ''}</span>
+                <span>${t.category_name || ""}</span>
             </div>
             <h4 class="text-sm font-bold text-white mb-1">${t.name}</h4>
-            <p class="text-[11px] text-slate-400">📞 ${t.phone || '(04) 268-0000'}</p>
+            <p class="text-[11px] text-slate-400">${t.phone || ""}</p>
         </div>
-    `).join('');
+    `).join("");
 }
 
 function irAInicio() {
-    document.getElementById('secciones-intro-container').style.display = 'block';
-    document.getElementById('vista-dinamica').style.display = 'none';
-    document.getElementById('barra-categorias-container').style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const intro = document.getElementById("secciones-intro-container");
+    const vista = document.getElementById("vista-dinamica");
+    const barra = document.getElementById("barra-categorias-container");
+    if (intro) intro.style.display = "block";
+    if (vista) vista.style.display = "none";
+    if (barra) barra.style.display = "none";
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function irAMapa() {
-    document.getElementById('secciones-intro-container').style.display = 'block';
-    document.getElementById('vista-dinamica').style.display = 'none';
-    document.getElementById('mapa').scrollIntoView({ behavior: 'smooth' });
+    const intro = document.getElementById("secciones-intro-container");
+    const vista = document.getElementById("vista-dinamica");
+    if (intro) intro.style.display = "block";
+    if (vista) vista.style.display = "none";
+    const mapa = document.getElementById("mapa");
+    if (mapa) mapa.scrollIntoView({ behavior: "smooth" });
 }
 
 async function filtrarPromociones() {
-    document.getElementById('secciones-intro-container').style.display = 'none';
-    const vista = document.getElementById('vista-dinamica');
-    vista.style.display = 'block';
+    const intro = document.getElementById("secciones-intro-container");
+    const vista = document.getElementById("vista-dinamica");
+    if (intro) intro.style.display = "none";
+    if (!vista) return;
+    vista.style.display = "block";
+
+    const cardsHtml = promociones.length > 0
+        ? promociones.map((p) => `
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-left">
+                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">${p.discount_tag || ""}</span>
+                <h3 class="text-base font-black text-slate-900 mt-2">${p.title}</h3>
+                <p class="text-xs text-slate-600 mt-1">${p.description || ""}</p>
+            </div>
+        `).join("")
+        : `<div class="col-span-full text-center py-8 text-slate-400 text-xs">No hay promociones activas.</div>`;
 
     vista.innerHTML = `
         <div class="text-center py-10">
-            <h2 class="text-2xl font-black text-slate-900 mb-2">🏷️ Promociones & Eventos en Dicentro</h2>
-            <p class="text-xs text-slate-500 mb-8">Descubre las mejores ofertas y eventos exclusivos de nuestros locales.</p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-left">
-                    <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Oferta Destacada</span>
-                    <h3 class="text-base font-black text-slate-900 mt-2">15% Descuento en Pisos</h3>
-                    <p class="text-xs text-slate-600 mt-1">Válido en Cerámicas Andinas (Local PB-02) presentando este aviso digital.</p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-left">
-                    <span class="bg-rose-100 text-rose-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Evento</span>
-                    <h3 class="text-base font-black text-slate-900 mt-2">Feria de Iluminación LED</h3>
-                    <p class="text-xs text-slate-600 mt-1">Exhibición especial este fin de semana en el hall central del centro comercial.</p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-left">
-                    <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Beneficio</span>
-                    <h3 class="text-base font-black text-slate-900 mt-2">Asesoría de Diseño Gratis</h3>
-                    <p class="text-xs text-slate-600 mt-1">En Muebles & Confort (Local PA-05) con tus compras superiores a $500.</p>
-                </div>
-            </div>
-            <button onclick="irAInicio()" class="mt-8 bg-slate-900 text-white font-bold text-xs px-6 py-3 rounded-xl">← Volver al Inicio</button>
+            <h2 class="text-2xl font-black text-slate-900 mb-6">Promociones &amp; Ofertas</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">${cardsHtml}</div>
+            <button onclick="irAInicio()" class="mt-8 bg-slate-900 text-white font-bold text-xs px-6 py-3 rounded-xl">Volver al Inicio</button>
         </div>
     `;
-    vista.scrollIntoView({ behavior: 'smooth' });
-}
-
-function abrirModalCotizar() {
-    document.getElementById('secciones-intro-container').style.display = 'none';
-    const vista = document.getElementById('vista-dinamica');
-    vista.style.display = 'block';
-
-    vista.innerHTML = `
-        <div class="max-w-xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 shadow-sm my-6">
-            <h2 class="text-xl font-black text-slate-900 mb-1">📋 Cotizar Proyecto o Alquilar Local</h2>
-            <p class="text-xs text-slate-500 mb-6">Completa el formulario y la administración se pondrá en contacto contigo.</p>
-            <form onsubmit="enviarCotizacion(event)" class="space-y-4">
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">Nombre Completo *</label>
-                    <input type="text" id="cot_nombre" required class="w-full bg-slate-100 text-xs rounded-xl p-3 border border-slate-200 outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-xs font-bold text-slate-700 block mb-1">Correo Electrónico *</label>
-                        <input type="email" id="cot_correo" required class="w-full bg-slate-100 text-xs rounded-xl p-3 border border-slate-200 outline-none">
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-slate-700 block mb-1">Teléfono / WhatsApp *</label>
-                        <input type="text" id="cot_telefono" required class="w-full bg-slate-100 text-xs rounded-xl p-3 border border-slate-200 outline-none">
-                    </div>
-                </div>
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">Área de Interés</label>
-                    <select id="cot_area" class="w-full bg-slate-100 text-xs rounded-xl p-3 border border-slate-200 outline-none">
-                        <option>Alquiler de Local Comercial</option>
-                        <option>Alquiler de Isla en Pasillo</option>
-                        <option>Información General / Publicidad</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="text-xs font-bold text-slate-700 block mb-1">Detalle del Requerimiento *</label>
-                    <textarea id="cot_mensaje" rows="4" required class="w-full bg-slate-100 text-xs rounded-xl p-3 border border-slate-200 outline-none"></textarea>
-                </div>
-                <div class="flex gap-3 pt-2">
-                    <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition">Enviar Consulta</button>
-                    <button type="button" onclick="irAInicio()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-3 rounded-xl transition">Volver</button>
-                </div>
-            </form>
-        </div>
-    `;
-    vista.scrollIntoView({ behavior: 'smooth' });
-}
-
-function enviarCotizacion(e) {
-    e.preventDefault();
-    alert("¡Tu consulta ha sido enviada con éxito a la administración del Centro Comercial Dicentro!");
-    irAInicio();
+    vista.scrollIntoView({ behavior: "smooth" });
 }
 
 function abrirModalLocalPorId(id) {
-    const t = tiendas.find(x => x.id === id);
+    const t = tiendas.find((x) => x.id === id);
     if (!t) return;
 
     const wappLink = t.whatsapp ? `https://wa.me/${t.whatsapp}` : "#";
-
     const contenido = `
         <div class="bg-slate-900 text-white p-5 rounded-2xl -mt-6 -mx-6 mb-4">
             <span class="bg-amber-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Local ${t.local_number}</span>
             <h3 class="text-xl font-black text-white mt-1">${t.name}</h3>
-            <p class="text-xs text-slate-300 mt-0.5">${t.category_name || 'General'}</p>
+            <p class="text-xs text-slate-300 mt-0.5">${t.category_name || ""}</p>
         </div>
         <div class="space-y-3 text-xs text-slate-700">
             <div class="flex justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span>🕒 <b>Horario:</b> 09:00 - 19:00</span>
-                <span>📞 <b>Teléfono:</b> ${t.phone || '(04) 268-0000'}</span>
+                <span><b>Horario:</b> ${t.hours || ""}</span>
+                <span><b>Teléfono:</b> ${t.phone || ""}</span>
             </div>
             <div>
                 <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
-                <p class="text-slate-600 leading-relaxed">${t.description || 'Sin descripción detallada.'}</p>
+                <p class="text-slate-600 leading-relaxed">${t.description || ""}</p>
             </div>
         </div>
         <div class="mt-6 pt-4 border-t border-slate-100 flex gap-2">
-            ${t.whatsapp ? `<a href="${wappLink}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">💬 Consultar por WhatsApp</a>` : ''}
+            ${t.whatsapp ? `<a href="${wappLink}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">WhatsApp</a>` : ""}
             <button onclick="cerrarModalLocal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-3 rounded-xl transition">Cerrar</button>
         </div>
     `;
 
-    document.getElementById('modal-local-contenido').innerHTML = contenido;
-    document.getElementById('modal-local').classList.remove('hidden');
+    const modalContent = document.getElementById("modal-local-contenido");
+    const modal = document.getElementById("modal-local");
+    if (modalContent) modalContent.innerHTML = contenido;
+    if (modal) modal.classList.remove("hidden");
 }
 
 function cerrarModalLocal() {
-    document.getElementById('modal-local').classList.add('hidden');
+    const modal = document.getElementById("modal-local");
+    if (modal) modal.classList.add("hidden");
 }
 
 function buscarLocal() {
-    const q = document.getElementById('input-busqueda').value.toLowerCase();
+    const input = document.getElementById("input-busqueda");
+    if (!input) return;
+    const q = input.value.toLowerCase();
     if (!q.trim()) {
         renderizarDirectorio(tiendas);
         return;
     }
-    const filtrados = tiendas.filter(t => t.name.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q) || t.local_number.toLowerCase().includes(q));
+    const filtrados = tiendas.filter((t) =>
+        t.name.toLowerCase().includes(q) ||
+        (t.description || "").toLowerCase().includes(q) ||
+        t.local_number.toLowerCase().includes(q)
+    );
     renderizarDirectorio(filtrados);
-    document.getElementById('directorio').scrollIntoView({ behavior: 'smooth' });
+    const dir = document.getElementById("directorio");
+    if (dir) dir.scrollIntoView({ behavior: "smooth" });
 }
 
 function scrollCategorias(distancia) {
-    const c = document.getElementById('categorias-scroll');
-    if (c) c.scrollBy({ left: distancia, behavior: 'smooth' });
+    const c = document.getElementById("categorias-scroll");
+    if (c) c.scrollBy({ left: distancia, behavior: "smooth" });
 }
-"""
-
-with open("app_ccdicentro/static/tienda.js", "w", encoding="utf-8") as f:
-    f.write(tienda_js_code)
-
-print("Archivo tienda.js creado correctamente.")
