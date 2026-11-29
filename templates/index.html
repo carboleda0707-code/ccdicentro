@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=4">
 
     <script>
         tailwind.config = {
@@ -77,8 +77,9 @@
 
     <main class="flex-grow">
         <section id="inicio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
-            <div id="hero-main-grid" class="hero-split-grid">
-                <div id="hero-primary-col" class="relative bg-brand-navy rounded-2xl overflow-hidden min-h-[456px] flex flex-col justify-between p-6 sm:p-10 shadow-lg">
+            <div id="hero-main-grid" class="dicentro-hero-grid">
+                <!-- Columna 1: Banner principal -->
+                <div id="hero-primary-col" class="dicentro-hero-left relative bg-brand-navy rounded-2xl overflow-hidden flex flex-col justify-between p-6 sm:p-10 shadow-lg">
                     <div id="hero-primary-slides" class="absolute inset-0 z-0"></div>
                     <div class="absolute inset-0 z-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-slate-950/25"></div>
 
@@ -101,7 +102,8 @@
                     <div id="hero-primary-dots" class="relative z-10 flex items-center gap-2 pt-4"></div>
                 </div>
 
-                <div id="hero-side-col" class="hero-side-col"></div>
+                <!-- Columna 2: 2 filas x 2 columnas (4 banners) -->
+                <div id="hero-side-col" class="dicentro-hero-right"></div>
             </div>
         </section>
 
@@ -296,7 +298,7 @@
 
             if (sideCol) {
                 sideCol.style.gridTemplateColumns = `repeat(${sideCols}, minmax(0, 1fr))`;
-                sideCol.style.gridTemplateRows = `repeat(${sideRows}, minmax(220px, 1fr))`;
+                sideCol.style.gridTemplateRows = `repeat(${sideRows}, minmax(222px, 1fr))`;
             }
 
             if (cfg.sections) {
@@ -352,7 +354,7 @@
                 for (let i = 0; i < totalSlots; i++) {
                     const banner = cfg.side_banners[i] || { id: i + 1, title: `Banner ${i + 1}`, photos: [] };
                     const card = document.createElement('div');
-                    card.className = 'relative overflow-hidden rounded-2xl min-h-[220px] bg-gradient-to-br from-slate-900 via-slate-800 to-brand-navy text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group';
+                    card.className = 'relative overflow-hidden rounded-2xl min-h-[222px] bg-gradient-to-br from-slate-900 via-slate-800 to-brand-navy text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group';
 
                     const slidesWrap = document.createElement('div');
                     slidesWrap.className = 'absolute inset-0 z-0';

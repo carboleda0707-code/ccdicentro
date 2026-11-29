@@ -67,30 +67,34 @@ html, body {
     cursor: pointer;
 }
 
-/* 2 columnas principales en desktop: izquierda grande + derecha 2x2 */
-.hero-split-grid {
+/* 2 columnas principales en desktop; derecha en 2 filas x 2 columnas */
+.dicentro-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     gap: 1rem;
     align-items: stretch;
 }
 
 @media (min-width: 1024px) {
-    .hero-split-grid {
-        grid-template-columns: 1.35fr 1fr;
+    .dicentro-hero-grid {
+        grid-template-columns: 1.25fr 1fr;
     }
 }
 
-.hero-side-col {
+.dicentro-hero-left {
+    min-height: 460px;
+}
+
+.dicentro-hero-right {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(220px, 1fr));
+    grid-template-rows: repeat(2, minmax(222px, 1fr));
     gap: 1rem;
 }
 
 @media (max-width: 639px) {
-    .hero-side-col {
-        grid-template-columns: minmax(0, 1fr);
+    .dicentro-hero-right {
+        grid-template-columns: 1fr;
         grid-template-rows: auto;
     }
 }
