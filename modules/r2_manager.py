@@ -103,7 +103,9 @@ async def upload_to_r2(upload_file: UploadFile, folder: str) -> str | None:
             ContentType=content_type,
         )
     except (BotoCoreError, ClientError) as exc:
-        raise HTTPException(status_code=502, detail="Error al subir archivo a R2") from exc
+        detail_msg = f"Error al subir archivo a R2: {exc}"
+        print(detail_msg)
+        raise HTTPException(status_code=502, detail=detail_msg) from exc
     finally:
         await upload_file.close()
 

@@ -220,13 +220,14 @@
                 cta_primary_url: '#directorio',
                 cta_secondary_text: 'Ver Plano',
                 cta_secondary_url: '#mapa',
+                media: [],
                 photos: []
             },
             side_banners: [
-                { id: 1, title: 'Acabados y Pisos', photos: [] },
-                { id: 2, title: 'Decoración y Hogar', photos: [] },
-                { id: 3, title: 'Iluminación', photos: [] },
-                { id: 4, title: 'Proyectos y Diseño', photos: [] }
+                { id: 1, title: 'Acabados y Pisos', media: [], photos: [] },
+                { id: 2, title: 'Decoración y Hogar', media: [], photos: [] },
+                { id: 3, title: 'Iluminación', media: [], photos: [] },
+                { id: 4, title: 'Proyectos y Diseño', media: [], photos: [] }
             ]
         };
 
@@ -244,68 +245,107 @@
             }, 250);
         }
 
-        function mountSlider(containerEl, dotsEl, photos, intervalMs, fadeMs, pauseEl) {
+        function normalizeMediaList(mediaList, fallbackPhotos, defaultSec = 6) {
+            if (Array.isArray(mediaList) && mediaList.length > 0) {
+                return mediaList
+                    .filter(item => item && item.url)
+                    .map(item => ({
+                        url: item.url,
+                        type: item.type || (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(item.url) ? 'video' : 'image'),
+                        duration_sec: Number(item.duration_sec) > 0 ? Number(item.duration_sec) : defaultSec
+                    }));
+            }
+            const urls = Array.isArray(fallbackPhotos) ? fallbackPhotos.filter(Boolean) : [];
+            return urls.map(url => ({
+                url,
+                type: /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url) ? 'video' : 'image',
+                duration_sec: defaultSec
+            }));
+        }
+
+        function mountSlider(containerEl, dotsEl, mediaItems, fallbackIntervalMs, fadeMs, pauseEl) {
             if (!containerEl) return;
             containerEl.innerHTML = '';
             if (dotsEl) dotsEl.innerHTML = '';
 
-            const validPhotos = Array.isArray(photos) ? photos.filter(Boolean) : [];
-            if (validPhotos.length === 0) return;
+            const validItems = Array.isArray(mediaItems) ? mediaItems.filter(m => m && m.url) : [];
+            if (validItems.length === 0) return;
 
-            const slides = validPhotos.map((url, idx) => {
-                const img = document.createElement('img');
-                img.src = url;
-                img.alt = `Banner ${idx + 1}`;
-                img.className = 'slider-frame';
-                img.style.transitionDuration = `${fadeMs}ms`;
-                img.style.opacity = idx === 0 ? '1' : '0';
-                containerEl.appendChild(img);
+            const slides = validItems.map((item, idx) => {
+                const isVideo = item.type === 'video';
+                const el = document.createElement(isVideo ? 'video' : 'img');
+                el.src = item.url;
+                el.className = 'slider-frame';
+                el.style.transitionDuration = `${fadeMs}ms`;
+                el.style.opacity = idx === 0 ? '1' : '0';
+
+                if (isVideo) {
+                    el.autoplay = true;
+                    el.muted = true;
+                    el.loop = true;
+                    el.playsInline = true;
+                } else {
+                    el.alt = `Banner ${idx + 1}`;
+                }
+
+                containerEl.appendChild(el);
 
                 let dot = null;
                 if (dotsEl) {
                     dot = document.createElement('button');
                     dot.type = 'button';
-                    dot.setAttribute('aria-label', `Ir a imagen ${idx + 1}`);
+                    dot.setAttribute('aria-label', `Ir a diapositiva ${idx + 1}`);
                     dot.className = `h-2 rounded-full transition-all ${idx === 0 ? 'w-6 bg-brand-gold' : 'w-2 bg-white/50 hover:bg-white/80'}`;
                     dot.addEventListener('click', () => goTo(idx));
                     dotsEl.appendChild(dot);
                 }
-                return { img, dot };
+                return {
+                    el,
+                    dot,
+                    durationMs: Number(item.duration_sec) > 0 ? Number(item.duration_sec) * 1000 : fallbackIntervalMs
+                };
             });
 
             let current = 0;
             let timerId = null;
 
-            function goTo(nextIdx) {
-                slides[current].img.style.opacity = '0';
-                if (slides[current].dot) {
-                    slides[current].dot.className = 'h-2 w-2 rounded-full bg-white/50 hover:bg-white/80 transition-all';
-                }
-                current = (nextIdx + slides.length) % slides.length;
-                slides[current].img.style.opacity = '1';
-                if (slides[current].dot) {
-                    slides[current].dot.className = 'h-2 w-6 rounded-full bg-brand-gold transition-all';
-                }
-            }
-
-            function startAutoplay() {
-                if (slides.length <= 1 || timerId) return;
-                timerId = setInterval(() => goTo(current + 1), intervalMs);
-            }
-
-            function stopAutoplay() {
+            function clearTimer() {
                 if (timerId) {
-                    clearInterval(timerId);
+                    clearTimeout(timerId);
                     timerId = null;
                 }
             }
 
-            if (pauseEl && slides.length > 1) {
-                pauseEl.addEventListener('mouseenter', stopAutoplay);
-                pauseEl.addEventListener('mouseleave', startAutoplay);
+            function scheduleNext() {
+                clearTimer();
+                if (slides.length <= 1) return;
+                const delay = slides[current].durationMs || fallbackIntervalMs;
+                timerId = setTimeout(() => goTo(current + 1), delay);
             }
 
-            startAutoplay();
+            function goTo(nextIdx) {
+                slides[current].el.style.opacity = '0';
+                if (slides[current].dot) {
+                    slides[current].dot.className = 'h-2 w-2 rounded-full bg-white/50 hover:bg-white/80 transition-all';
+                }
+                current = (nextIdx + slides.length) % slides.length;
+                slides[current].el.style.opacity = '1';
+                if (slides[current].el.tagName === 'VIDEO') {
+                    slides[current].el.currentTime = 0;
+                    slides[current].el.play().catch(() => {});
+                }
+                if (slides[current].dot) {
+                    slides[current].dot.className = 'h-2 w-6 rounded-full bg-brand-gold transition-all';
+                }
+                scheduleNext();
+            }
+
+            if (pauseEl && slides.length > 1) {
+                pauseEl.addEventListener('mouseenter', clearTimer);
+                pauseEl.addEventListener('mouseleave', scheduleNext);
+            }
+
+            scheduleNext();
         }
 
         async function cargarHeroSliders() {
@@ -375,10 +415,11 @@
             const intervalMs = Number(cfg.transition_ms) || 4500;
             const fadeMs = Number(cfg.fade_ms) || 600;
 
+            const heroItems = normalizeMediaList(cfg.hero?.media, cfg.hero?.photos, Math.max(1, Math.round(intervalMs / 1000)));
             mountSlider(
                 document.getElementById('hero-primary-slides'),
                 document.getElementById('hero-primary-dots'),
-                cfg.hero?.photos || [],
+                heroItems,
                 intervalMs,
                 fadeMs,
                 primaryCol
@@ -388,7 +429,7 @@
                 sideCol.innerHTML = '';
                 const totalSlots = Math.max(sideCols * sideRows, cfg.side_banners.length);
                 for (let i = 0; i < totalSlots; i++) {
-                    const banner = cfg.side_banners[i] || { id: i + 1, title: `Banner ${i + 1}`, photos: [] };
+                    const banner = cfg.side_banners[i] || { id: i + 1, title: `Banner ${i + 1}`, media: [], photos: [] };
                     const card = document.createElement('div');
                     card.className = 'relative overflow-hidden rounded-2xl min-h-[222px] bg-gradient-to-br from-slate-900 via-slate-800 to-brand-navy text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group';
 
@@ -411,7 +452,8 @@
                     card.appendChild(label);
                     sideCol.appendChild(card);
 
-                    mountSlider(slidesWrap, dotsWrap, banner.photos || [], intervalMs, fadeMs, card);
+                    const bannerItems = normalizeMediaList(banner.media, banner.photos, Math.max(1, Math.round(intervalMs / 1000)));
+                    mountSlider(slidesWrap, dotsWrap, bannerItems, intervalMs, fadeMs, card);
                 }
             }
         }
