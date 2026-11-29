@@ -60,10 +60,8 @@ def _resolve_bool(name: str, db_map: dict[str, str]) -> bool:
 def _parse_photo_list(name: str, db_map: dict[str, str], expected_count: int) -> list[str]:
     raw = _resolve_value(name, db_map)
     urls = [item.strip() for item in raw.split(",") if item.strip()]
-    if len(urls) != expected_count:
-        raise RuntimeError(
-            f"{name} debe contener exactamente {expected_count} URLs separadas por coma"
-        )
+    if expected_count > 0 and len(urls) > expected_count:
+        return urls[:expected_count]
     return urls
 
 

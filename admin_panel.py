@@ -322,7 +322,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     inicio_html = f"""
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-3xl">
         <h2 class="text-lg font-bold mb-1 text-slate-900">Mantenimiento de Inicio (Hero)</h2>
-        <p class="text-xs text-slate-500 mb-6">Personaliza los textos y la imagen principal de bienvenida.</p>
+        <p class="text-xs text-slate-500 mb-6">Personaliza los textos y las fotos del slider principal.</p>
         
         <form action="/admin/update-inicio" method="POST" class="space-y-4">
             <div>

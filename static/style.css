@@ -72,7 +72,7 @@ html, body {
     cursor: pointer;
 }
 
-/* Grid dinámico del Hero (2 columnas en desktop, controlado por variables CSS desde .env) */
+/* Grid dinámico del Hero (2 columnas en desktop, controlado por variables CSS) */
 .hero-split-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
