@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=4">
+    <link rel="stylesheet" href="/static/css/style.css?v=5">
 
     <script>
         tailwind.config = {
@@ -33,6 +33,44 @@
             }
         }
     </script>
+
+    <style>
+        .dicentro-hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+            align-items: stretch;
+        }
+        @media (min-width: 1024px) {
+            .dicentro-hero-grid {
+                grid-template-columns: 1.3fr 1fr;
+            }
+        }
+        .dicentro-hero-left {
+            min-height: 460px;
+        }
+        .dicentro-hero-right {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(222px, 1fr));
+            gap: 1rem;
+        }
+        @media (max-width: 639px) {
+            .dicentro-hero-right {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto;
+            }
+        }
+        .slider-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition-property: opacity, transform;
+            transition-timing-function: ease-in-out;
+        }
+    </style>
 </head>
 <body class="bg-brand-lightBg font-sans text-slate-800 antialiased flex flex-col min-h-screen">
 
@@ -78,7 +116,6 @@
     <main class="flex-grow">
         <section id="inicio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
             <div id="hero-main-grid" class="dicentro-hero-grid">
-                <!-- Columna 1: Banner principal -->
                 <div id="hero-primary-col" class="dicentro-hero-left relative bg-brand-navy rounded-2xl overflow-hidden flex flex-col justify-between p-6 sm:p-10 shadow-lg">
                     <div id="hero-primary-slides" class="absolute inset-0 z-0"></div>
                     <div class="absolute inset-0 z-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-slate-950/25"></div>
@@ -102,7 +139,6 @@
                     <div id="hero-primary-dots" class="relative z-10 flex items-center gap-2 pt-4"></div>
                 </div>
 
-                <!-- Columna 2: 2 filas x 2 columnas (4 banners) -->
                 <div id="hero-side-col" class="dicentro-hero-right"></div>
             </div>
         </section>
