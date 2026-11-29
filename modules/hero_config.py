@@ -4,6 +4,8 @@ from modules.db_connection import get_db_connection
 
 load_dotenv()
 
+VIDEO_EXTENSIONS = (".mp4", ".webm", ".ogg", ".mov", ".m4v")
+
 
 def _require_env(name: str) -> str:
     value = os.getenv(name, "").strip()
@@ -57,12 +59,19 @@ def _resolve_bool(name: str, db_map: dict[str, str]) -> bool:
     return raw in ("true", "1", "yes", "on")
 
 
-def _parse_photo_list(name: str, db_map: dict[str, str], expected_count: int) -> list[str]:
+def _detect_media_type(url: str) -> str:
+    clean_url = url.split("?", 1)[0].split("#", 1)[0].lower()
+    if clean_url.endswith(VIDEO_EXTENSIONS) or "/video/" in clean_url:
+        return "video"
+    return "image"
+
+
+def _parse_media_list(name: str, db_map: dict[str, str], max_items: int) -> list[dict[str, str]]:
     raw = _resolve_value(name, db_map)
     urls = [item.strip() for item in raw.split(",") if item.strip()]
-    if expected_count > 0 and len(urls) > expected_count:
-        return urls[:expected_count]
-    return urls
+    if max_items > 0 and len(urls) > max_items:
+        urls = urls[:max_items]
+    return [{"url": url, "type": _detect_media_type(url)} for url in urls]
 
 
 def get_hero_layout_config() -> dict:
@@ -77,22 +86,24 @@ def get_hero_layout_config() -> dict:
     side_cols = _resolve_int("SIDE_BANNERS_GRID_COLS", db_map, min_value=1)
     side_rows = _resolve_int("SIDE_BANNERS_GRID_ROWS", db_map, min_value=1)
     total_side_banners = side_cols * side_rows
-    photos_per_banner = _resolve_int("SLIDER_PHOTOS_PER_BANNER", db_map, min_value=1)
+    media_per_banner = _resolve_int("SLIDER_PHOTOS_PER_BANNER", db_map, min_value=1)
     transition_ms = _resolve_int("SLIDER_TRANSITION_MS", db_map, min_value=200)
     fade_ms = _resolve_int("SLIDER_FADE_MS", db_map, min_value=50)
 
     side_banners = []
     for idx in range(1, total_side_banners + 1):
         title = _resolve_value(f"SIDE_BANNER_{idx}_TITLE", db_map)
-        photos = _parse_photo_list(f"SIDE_BANNER_{idx}_PHOTOS", db_map, photos_per_banner)
+        media_items = _parse_media_list(f"SIDE_BANNER_{idx}_PHOTOS", db_map, media_per_banner)
         side_banners.append({
             "id": idx,
             "title": title,
-            "photos": photos,
+            "photos": [m["url"] for m in media_items],
+            "media": media_items,
         })
 
     sections_raw = _resolve_value("HOME_SECTIONS_ORDER", db_map)
     sections_order = [s.strip() for s in sections_raw.split(",") if s.strip()]
+    hero_media = _parse_media_list("HERO_SLIDER_PHOTOS", db_map, media_per_banner)
 
     return {
         "grid_cols": grid_cols,
@@ -100,7 +111,8 @@ def get_hero_layout_config() -> dict:
         "side_col_span": side_span,
         "side_cols": side_cols,
         "side_rows": side_rows,
-        "photos_per_banner": photos_per_banner,
+        "photos_per_banner": media_per_banner,
+        "media_per_banner": media_per_banner,
         "transition_ms": transition_ms,
         "fade_ms": fade_ms,
         "sections": {
@@ -117,7 +129,8 @@ def get_hero_layout_config() -> dict:
             "cta_primary_url": _resolve_value("HERO_CTA_PRIMARY_URL", db_map),
             "cta_secondary_text": _resolve_value("HERO_CTA_SECONDARY_TEXT", db_map),
             "cta_secondary_url": _resolve_value("HERO_CTA_SECONDARY_URL", db_map),
-            "photos": _parse_photo_list("HERO_SLIDER_PHOTOS", db_map, photos_per_banner),
+            "photos": [m["url"] for m in hero_media],
+            "media": hero_media,
         },
         "side_banners": side_banners,
     }

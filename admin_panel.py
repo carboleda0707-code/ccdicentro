@@ -110,6 +110,18 @@ def _read_config_or_env(key: str, config_map: dict[str, str]) -> str:
     return os.getenv(key, "").strip()
 
 
+def _split_media_slots(raw_value: str, slot_count: int = 3) -> list[str]:
+    items = [part.strip() for part in (raw_value or "").split(",") if part.strip()]
+    slots = items[:slot_count]
+    while len(slots) < slot_count:
+        slots.append("")
+    return slots
+
+
+def _join_media_slots(*slots: str) -> str:
+    return ", ".join([s.strip() for s in slots if s and s.strip()])
+
+
 def _render_setup_view(
     error: str | None = None,
     min_pw_len: int = 8,
@@ -319,26 +331,44 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
 
     cfg_val = lambda k: _read_config_or_env(k, config)
 
+    hero_m1, hero_m2, hero_m3 = _split_media_slots(cfg_val("HERO_SLIDER_PHOTOS"), 3)
+    b1_m1, b1_m2, b1_m3 = _split_media_slots(cfg_val("SIDE_BANNER_1_PHOTOS"), 3)
+    b2_m1, b2_m2, b2_m3 = _split_media_slots(cfg_val("SIDE_BANNER_2_PHOTOS"), 3)
+    b3_m1, b3_m2, b3_m3 = _split_media_slots(cfg_val("SIDE_BANNER_3_PHOTOS"), 3)
+    b4_m1, b4_m2, b4_m3 = _split_media_slots(cfg_val("SIDE_BANNER_4_PHOTOS"), 3)
+
     inicio_html = f"""
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-3xl">
         <h2 class="text-lg font-bold mb-1 text-slate-900">Mantenimiento de Inicio (Hero)</h2>
-        <p class="text-xs text-slate-500 mb-6">Personaliza los textos y las fotos del slider principal.</p>
-        
+        <p class="text-xs text-slate-500 mb-6">Personaliza los textos y hasta 3 imágenes o videos del slider principal.</p>
+
         <form action="/admin/update-inicio" method="POST" class="space-y-4">
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Título Principal del Hero</label>
-                <input type="text" name="hero_title" value="{cfg_val('HERO_TITLE')}" required 
+                <input type="text" name="hero_title" value="{cfg_val('HERO_TITLE')}" required
                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Subtítulo Descriptivo</label>
-                <textarea name="hero_subtitle" rows="3" required 
+                <textarea name="hero_subtitle" rows="3" required
                     class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">{cfg_val('HERO_SUBTITLE')}</textarea>
             </div>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">URLs del Slider Principal (separadas por coma)</label>
-                <input type="text" name="hero_slider_photos" value="{cfg_val('HERO_SLIDER_PHOTOS')}" required 
-                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+            <div class="grid grid-cols-1 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Media 1 (URL imagen o video .mp4/.webm)</label>
+                    <input type="text" name="hero_media_1" value="{hero_m1}" required
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Media 2 (URL imagen o video)</label>
+                    <input type="text" name="hero_media_2" value="{hero_m2}"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Media 3 (URL imagen o video)</label>
+                    <input type="text" name="hero_media_3" value="{hero_m3}"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
             </div>
             <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-6 py-3 rounded-xl transition shadow-md flex items-center gap-2">
                 <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios de Inicio
@@ -351,7 +381,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-5xl space-y-6">
         <div>
             <h2 class="text-lg font-bold text-slate-900">Banners Slider (2 Columnas + 2x2) y Secciones</h2>
-            <p class="text-xs text-slate-500">Configura columnas, tiempos de transición, fotos de sliders y visibilidad/orden de secciones.</p>
+            <p class="text-xs text-slate-500">Cada banner admite hasta 3 imágenes o videos (URLs de imagen o .mp4/.webm).</p>
         </div>
 
         <form action="/admin/save-banners-secciones" method="POST" class="space-y-6">
@@ -371,8 +401,8 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
                         <input type="number" name="hero_side_col_span" value="{cfg_val('HERO_SIDE_COL_SPAN')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SLIDER_PHOTOS_PER_BANNER</label>
-                        <input type="number" name="slider_photos_per_banner" value="{cfg_val('SLIDER_PHOTOS_PER_BANNER')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">SLIDER_PHOTOS_PER_BANNER (máx 3)</label>
+                        <input type="number" name="slider_photos_per_banner" min="1" max="3" value="{cfg_val('SLIDER_PHOTOS_PER_BANNER')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">SIDE_BANNERS_GRID_COLS</label>
@@ -394,7 +424,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
             </div>
 
             <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-3">2. Banner Principal (Columna 1)</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">2. Banner Principal (Columna 1 - hasta 3 fotos/videos)</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_BADGE_TEXT</label>
@@ -424,35 +454,51 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_CTA_SECONDARY_URL</label>
                         <input type="text" name="hero_cta_secondary_url" value="{cfg_val('HERO_CTA_SECONDARY_URL')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Principal - Imagen / Video 1</label>
+                        <input type="text" name="hero_media_1" value="{hero_m1}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Principal - Imagen / Video 2</label>
+                        <input type="text" name="hero_media_2" value="{hero_m2}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    </div>
                     <div class="md:col-span-2">
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">HERO_SLIDER_PHOTOS (separadas por coma)</label>
-                        <input type="text" name="hero_slider_photos" value="{cfg_val('HERO_SLIDER_PHOTOS')}" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-700 mb-1">Principal - Imagen / Video 3</label>
+                        <input type="text" name="hero_media_3" value="{hero_m3}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
                     </div>
                 </div>
             </div>
 
             <div class="border-t border-slate-100 pt-4">
-                <h3 class="text-sm font-extrabold text-slate-900 mb-3">3. Cuatro Banners Secundarios (Columna 2 - 2x2)</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-3">3. Cuatro Banners Secundarios (Columna 2 - 2x2, hasta 3 fotos/videos c/u)</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-slate-800">Banner 1 - Título y Fotos</label>
-                        <input type="text" name="side_banner_1_title" value="{cfg_val('SIDE_BANNER_1_TITLE')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
-                        <input type="text" name="side_banner_1_photos" value="{cfg_val('SIDE_BANNER_1_PHOTOS')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-800">Banner 1 - Título y 3 Media</label>
+                        <input type="text" name="side_banner_1_title" value="{cfg_val('SIDE_BANNER_1_TITLE')}" required placeholder="Título" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_1_media_1" value="{b1_m1}" required placeholder="Media 1 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_1_media_2" value="{b1_m2}" placeholder="Media 2 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_1_media_3" value="{b1_m3}" placeholder="Media 3 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-slate-800">Banner 2 - Título y Fotos</label>
-                        <input type="text" name="side_banner_2_title" value="{cfg_val('SIDE_BANNER_2_TITLE')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
-                        <input type="text" name="side_banner_2_photos" value="{cfg_val('SIDE_BANNER_2_PHOTOS')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-800">Banner 2 - Título y 3 Media</label>
+                        <input type="text" name="side_banner_2_title" value="{cfg_val('SIDE_BANNER_2_TITLE')}" required placeholder="Título" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_2_media_1" value="{b2_m1}" required placeholder="Media 1 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_2_media_2" value="{b2_m2}" placeholder="Media 2 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_2_media_3" value="{b2_m3}" placeholder="Media 3 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-slate-800">Banner 3 - Título y Fotos</label>
-                        <input type="text" name="side_banner_3_title" value="{cfg_val('SIDE_BANNER_3_TITLE')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
-                        <input type="text" name="side_banner_3_photos" value="{cfg_val('SIDE_BANNER_3_PHOTOS')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-800">Banner 3 - Título y 3 Media</label>
+                        <input type="text" name="side_banner_3_title" value="{cfg_val('SIDE_BANNER_3_TITLE')}" required placeholder="Título" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_3_media_1" value="{b3_m1}" required placeholder="Media 1 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_3_media_2" value="{b3_m2}" placeholder="Media 2 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_3_media_3" value="{b3_m3}" placeholder="Media 3 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
                     </div>
                     <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <label class="block text-[11px] font-bold text-slate-800">Banner 4 - Título y Fotos</label>
-                        <input type="text" name="side_banner_4_title" value="{cfg_val('SIDE_BANNER_4_TITLE')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
-                        <input type="text" name="side_banner_4_photos" value="{cfg_val('SIDE_BANNER_4_PHOTOS')}" required class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <label class="block text-[11px] font-bold text-slate-800">Banner 4 - Título y 3 Media</label>
+                        <input type="text" name="side_banner_4_title" value="{cfg_val('SIDE_BANNER_4_TITLE')}" required placeholder="Título" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_4_media_1" value="{b4_m1}" required placeholder="Media 1 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_4_media_2" value="{b4_m2}" placeholder="Media 2 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" name="side_banner_4_media_3" value="{b4_m3}" placeholder="Media 3 (imagen o video)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
                     </div>
                 </div>
             </div>
@@ -511,7 +557,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <h2 class="text-base font-bold text-slate-900 mb-1">Nueva Promoción / Oferta</h2>
             <p class="text-xs text-slate-500 mb-4">Publica ofertas especiales de los locales.</p>
-            
+
             <form action="/admin/save-promo" method="POST" class="space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Tienda Asociada</label>
@@ -649,7 +695,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
             <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                 <h2 class="text-base font-bold text-slate-900 mb-1">Calendario de Ocupación</h2>
                 <p class="text-xs text-slate-500 mb-4">Listado oficial de fechas ocupadas.</p>
-                
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
@@ -681,14 +727,14 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     </head>
     <body class="bg-slate-100 min-h-screen flex text-slate-800 font-sans">
-        
+
         <aside class="w-64 bg-slate-900 text-white min-h-screen p-6 flex flex-col justify-between">
             <div>
                 <div class="flex items-center space-x-3 mb-8">
                     <div class="w-9 h-9 bg-amber-600 font-black text-xl rounded-xl flex items-center justify-center">A</div>
                     <span class="font-extrabold text-lg tracking-tight">Panel Admin</span>
                 </div>
-                
+
                 <nav class="space-y-2 text-xs font-semibold">
                     <a href="/admin?tab=resumen" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='resumen' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
                         <i class="fa-solid fa-chart-pie w-5"></i> <span>Resumen General</span>
@@ -745,7 +791,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
             {promociones_html if tab=='promociones' else ''}
             {auditorio_html if tab=='auditorio' else ''}
             {'<div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h2 class="text-lg font-bold mb-4">Pie de Página</h2></div>' if tab=='footer' else ''}
-            
+
             {'<div class="grid grid-cols-3 gap-6"><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Locales</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(stores)) + '</p></div><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Categorías</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(categories)) + '</p></div></div>' if tab=='resumen' else ''}
         </main>
     </body>
@@ -759,10 +805,13 @@ async def update_inicio(
     request: Request,
     hero_title: str = Form(...),
     hero_subtitle: str = Form(...),
-    hero_slider_photos: str = Form(...),
+    hero_media_1: str = Form(...),
+    hero_media_2: str = Form(""),
+    hero_media_3: str = Form(""),
 ):
     if not _verify_session(request):
         return RedirectResponse(url="/admin", status_code=303)
+    combined_media = _join_media_slots(hero_media_1, hero_media_2, hero_media_3)
     conn = get_db_connection()
     if conn:
         try:
@@ -770,7 +819,7 @@ async def update_inicio(
                 configs = [
                     ("HERO_TITLE", hero_title.strip()),
                     ("HERO_SUBTITLE", hero_subtitle.strip()),
-                    ("HERO_SLIDER_PHOTOS", hero_slider_photos.strip()),
+                    ("HERO_SLIDER_PHOTOS", combined_media),
                 ]
                 for key, val in configs:
                     cur.execute(
@@ -804,15 +853,25 @@ async def save_banners_secciones(
     hero_cta_primary_url: str = Form(...),
     hero_cta_secondary_text: str = Form(...),
     hero_cta_secondary_url: str = Form(...),
-    hero_slider_photos: str = Form(...),
+    hero_media_1: str = Form(...),
+    hero_media_2: str = Form(""),
+    hero_media_3: str = Form(""),
     side_banner_1_title: str = Form(...),
-    side_banner_1_photos: str = Form(...),
+    side_banner_1_media_1: str = Form(...),
+    side_banner_1_media_2: str = Form(""),
+    side_banner_1_media_3: str = Form(""),
     side_banner_2_title: str = Form(...),
-    side_banner_2_photos: str = Form(...),
+    side_banner_2_media_1: str = Form(...),
+    side_banner_2_media_2: str = Form(""),
+    side_banner_2_media_3: str = Form(""),
     side_banner_3_title: str = Form(...),
-    side_banner_3_photos: str = Form(...),
+    side_banner_3_media_1: str = Form(...),
+    side_banner_3_media_2: str = Form(""),
+    side_banner_3_media_3: str = Form(""),
     side_banner_4_title: str = Form(...),
-    side_banner_4_photos: str = Form(...),
+    side_banner_4_media_1: str = Form(...),
+    side_banner_4_media_2: str = Form(""),
+    side_banner_4_media_3: str = Form(""),
     home_sections_order: str = Form(...),
     show_section_hero: str = Form(...),
     show_section_directory: str = Form(...),
@@ -841,15 +900,15 @@ async def save_banners_secciones(
         ("HERO_CTA_PRIMARY_URL", hero_cta_primary_url.strip()),
         ("HERO_CTA_SECONDARY_TEXT", hero_cta_secondary_text.strip()),
         ("HERO_CTA_SECONDARY_URL", hero_cta_secondary_url.strip()),
-        ("HERO_SLIDER_PHOTOS", hero_slider_photos.strip()),
+        ("HERO_SLIDER_PHOTOS", _join_media_slots(hero_media_1, hero_media_2, hero_media_3)),
         ("SIDE_BANNER_1_TITLE", side_banner_1_title.strip()),
-        ("SIDE_BANNER_1_PHOTOS", side_banner_1_photos.strip()),
+        ("SIDE_BANNER_1_PHOTOS", _join_media_slots(side_banner_1_media_1, side_banner_1_media_2, side_banner_1_media_3)),
         ("SIDE_BANNER_2_TITLE", side_banner_2_title.strip()),
-        ("SIDE_BANNER_2_PHOTOS", side_banner_2_photos.strip()),
+        ("SIDE_BANNER_2_PHOTOS", _join_media_slots(side_banner_2_media_1, side_banner_2_media_2, side_banner_2_media_3)),
         ("SIDE_BANNER_3_TITLE", side_banner_3_title.strip()),
-        ("SIDE_BANNER_3_PHOTOS", side_banner_3_photos.strip()),
+        ("SIDE_BANNER_3_PHOTOS", _join_media_slots(side_banner_3_media_1, side_banner_3_media_2, side_banner_3_media_3)),
         ("SIDE_BANNER_4_TITLE", side_banner_4_title.strip()),
-        ("SIDE_BANNER_4_PHOTOS", side_banner_4_photos.strip()),
+        ("SIDE_BANNER_4_PHOTOS", _join_media_slots(side_banner_4_media_1, side_banner_4_media_2, side_banner_4_media_3)),
         ("HOME_SECTIONS_ORDER", home_sections_order.strip()),
         ("SHOW_SECTION_HERO", show_section_hero.strip()),
         ("SHOW_SECTION_DIRECTORY", show_section_directory.strip()),
