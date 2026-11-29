@@ -1,6 +1,6 @@
 import os
 import re
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from passlib.context import CryptContext
@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from modules.db_connection import get_db_connection
 from modules.gestor_tienda import render_tiendas_tab
 from modules.gestor_categoria import render_categorias_tab
+from modules.r2_manager import upload_to_r2, delete_from_r2
 
 load_dotenv()
 
@@ -110,6 +111,17 @@ def _read_config_or_env(key: str, config_map: dict[str, str]) -> str:
     return os.getenv(key, "").strip()
 
 
+async def _resolve_media_slot(upload, current_val: str, folder: str) -> str:
+    clean_current = (current_val or "").strip()
+    if upload is not None and getattr(upload, "filename", ""):
+        uploaded_url = await upload_to_r2(upload, folder=folder)
+        if uploaded_url:
+            if clean_current and clean_current != uploaded_url:
+                delete_from_r2(clean_current)
+            return uploaded_url
+    return clean_current
+
+
 def _split_media_slots(raw_value: str, slot_count: int = 3) -> list[str]:
     items = [part.strip() for part in (raw_value or "").split(",") if part.strip()]
     slots = items[:slot_count]
@@ -147,7 +159,7 @@ def _render_media_slot_inputs(
 ) -> str:
     req_attr = "required" if required_first else ""
     preview_html = (
-        f'<p class="text-[11px] text-slate-500 truncate mt-1">Actual: <span class="font-semibold text-slate-700">{current_value}</span></p>'
+        f'<p class="text-[11px] text-slate-500 truncate mt-1">Actual en R2: <span class="font-semibold text-slate-700">{current_value}</span></p>'
         if current_value
         else ""
     )
@@ -394,7 +406,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     inicio_html = f"""
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-4xl">
         <h2 class="text-lg font-bold mb-1 text-slate-900">Mantenimiento de Inicio (Banner Principal)</h2>
-        <p class="text-xs text-slate-500 mb-6">Administra el banner principal y carga hasta 3 imágenes o videos con su duración en segundos.</p>
+        <p class="text-xs text-slate-500 mb-6">Administra el banner principal y sube hasta 3 imágenes o videos a Cloudflare R2 con su duración en segundos.</p>
 
         <form action="/admin/update-inicio" method="POST" enctype="multipart/form-data" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -456,7 +468,7 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-5xl space-y-6">
         <div>
             <h2 class="text-lg font-bold text-slate-900">Banners Secundarios (2x2) y Secciones</h2>
-            <p class="text-xs text-slate-500">Configura layout, los 4 banners secundarios (hasta 3 archivos por banner con duración) y las secciones.</p>
+            <p class="text-xs text-slate-500">Configura layout, los 4 banners secundarios (hasta 3 archivos en R2 por banner con duración) y las secciones.</p>
         </div>
 
         <form action="/admin/save-banners-secciones" method="POST" enctype="multipart/form-data" class="space-y-6">
@@ -854,14 +866,20 @@ async def update_inicio(
 
     form = await request.form()
     media_slots = []
-    for idx in (1, 2, 3):
-        upload = form.get(f"hero_media_{idx}_file")
-        current_val = (form.get(f"hero_media_{idx}_current") or "").strip()
-        if upload is not None and getattr(upload, "filename", ""):
-            # Conecta aquí tu función de subida a R2 / almacenamiento y guarda la ruta o URL resultante
-            media_slots.append(current_val or upload.filename.strip())
-        elif current_val:
-            media_slots.append(current_val)
+    try:
+        for idx in (1, 2, 3):
+            resolved = await _resolve_media_slot(
+                upload=form.get(f"hero_media_{idx}_file"),
+                current_val=form.get(f"hero_media_{idx}_current") or "",
+                folder="hero",
+            )
+            if resolved:
+                media_slots.append(resolved)
+    except HTTPException as exc:
+        return RedirectResponse(url=f"/admin?tab=inicio&error={exc.detail.replace(' ', '+')}", status_code=303)
+    except Exception as exc:
+        print(f"Error subiendo media de inicio a R2: {exc}")
+        return RedirectResponse(url="/admin?tab=inicio&error=Error+al+subir+archivo+a+R2", status_code=303)
 
     combined_media = _join_media_slots(*media_slots)
     combined_durations = _join_durations(
@@ -940,17 +958,29 @@ async def save_banners_secciones(
 
     form = await request.form()
 
-    def _collect_banner_media(banner_prefix: str) -> str:
+    async def _collect_banner_media(banner_prefix: str) -> str:
         collected = []
         for idx in (1, 2, 3):
             field_base = f"{banner_prefix}_media_{idx}"
-            upload = form.get(f"{field_base}_file")
-            current_val = (form.get(f"{field_base}_current") or "").strip()
-            if upload is not None and getattr(upload, "filename", ""):
-                collected.append(current_val or upload.filename.strip())
-            elif current_val:
-                collected.append(current_val)
+            resolved = await _resolve_media_slot(
+                upload=form.get(f"{field_base}_file"),
+                current_val=form.get(f"{field_base}_current") or "",
+                folder=banner_prefix,
+            )
+            if resolved:
+                collected.append(resolved)
         return _join_media_slots(*collected)
+
+    try:
+        b1_media = await _collect_banner_media("side_banner_1")
+        b2_media = await _collect_banner_media("side_banner_2")
+        b3_media = await _collect_banner_media("side_banner_3")
+        b4_media = await _collect_banner_media("side_banner_4")
+    except HTTPException as exc:
+        return RedirectResponse(url=f"/admin?tab=banners&error={exc.detail.replace(' ', '+')}", status_code=303)
+    except Exception as exc:
+        print(f"Error subiendo media de banners a R2: {exc}")
+        return RedirectResponse(url="/admin?tab=banners&error=Error+al+subir+archivo+a+R2", status_code=303)
 
     pairs = [
         ("HERO_GRID_COLS", hero_grid_cols.strip()),
@@ -962,16 +992,16 @@ async def save_banners_secciones(
         ("SLIDER_TRANSITION_MS", slider_transition_ms.strip()),
         ("SLIDER_FADE_MS", slider_fade_ms.strip()),
         ("SIDE_BANNER_1_TITLE", side_banner_1_title.strip()),
-        ("SIDE_BANNER_1_PHOTOS", _collect_banner_media("side_banner_1")),
+        ("SIDE_BANNER_1_PHOTOS", b1_media),
         ("SIDE_BANNER_1_DURATIONS", _join_durations(side_banner_1_media_1_duration, side_banner_1_media_2_duration, side_banner_1_media_3_duration)),
         ("SIDE_BANNER_2_TITLE", side_banner_2_title.strip()),
-        ("SIDE_BANNER_2_PHOTOS", _collect_banner_media("side_banner_2")),
+        ("SIDE_BANNER_2_PHOTOS", b2_media),
         ("SIDE_BANNER_2_DURATIONS", _join_durations(side_banner_2_media_1_duration, side_banner_2_media_2_duration, side_banner_2_media_3_duration)),
         ("SIDE_BANNER_3_TITLE", side_banner_3_title.strip()),
-        ("SIDE_BANNER_3_PHOTOS", _collect_banner_media("side_banner_3")),
+        ("SIDE_BANNER_3_PHOTOS", b3_media),
         ("SIDE_BANNER_3_DURATIONS", _join_durations(side_banner_3_media_1_duration, side_banner_3_media_2_duration, side_banner_3_media_3_duration)),
         ("SIDE_BANNER_4_TITLE", side_banner_4_title.strip()),
-        ("SIDE_BANNER_4_PHOTOS", _collect_banner_media("side_banner_4")),
+        ("SIDE_BANNER_4_PHOTOS", b4_media),
         ("SIDE_BANNER_4_DURATIONS", _join_durations(side_banner_4_media_1_duration, side_banner_4_media_2_duration, side_banner_4_media_3_duration)),
         ("HOME_SECTIONS_ORDER", home_sections_order.strip()),
         ("SHOW_SECTION_HERO", show_section_hero.strip()),
