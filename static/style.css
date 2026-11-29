@@ -4,7 +4,6 @@ html, body {
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-/* Colores de marca Dicentro */
 :root {
     --brand-navy: #0F172A;
     --brand-gold: #D97706;
@@ -14,7 +13,6 @@ html, body {
     --brand-light-bg: #F8FAFC;
 }
 
-/* Scrollbar general */
 ::-webkit-scrollbar {
     width: 8px;
     height: 6px;
@@ -33,7 +31,6 @@ html, body {
     background: #94a3b8;
 }
 
-/* Ocultar barra horizontal en categorías */
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
@@ -43,7 +40,6 @@ html, body {
     scrollbar-width: none;
 }
 
-/* Tarjetas de tiendas y mapas */
 .store-card {
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
@@ -58,7 +54,6 @@ html, body {
     border-color: var(--brand-gold);
 }
 
-/* Slots interactivos para el mapa por plantas */
 .store-map-slot,
 .map-slot {
     transition: all 0.25s ease-in-out;
@@ -72,7 +67,6 @@ html, body {
     cursor: pointer;
 }
 
-/* Grid dinámico del Hero (2 columnas en desktop, controlado por variables CSS) */
 .hero-split-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -108,7 +102,6 @@ html, body {
     }
 }
 
-/* Frames del slider con transición suave */
 .slider-frame {
     position: absolute;
     inset: 0;
