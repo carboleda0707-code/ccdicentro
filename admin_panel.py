@@ -111,17 +111,6 @@ def _read_config_or_env(key: str, config_map: dict[str, str]) -> str:
     return os.getenv(key, "").strip()
 
 
-async def _resolve_media_slot(upload, current_val: str, folder: str) -> str:
-    clean_current = (current_val or "").strip()
-    if upload is not None and getattr(upload, "filename", ""):
-        uploaded_url = await upload_to_r2(upload, folder=folder)
-        if uploaded_url:
-            if clean_current and clean_current != uploaded_url:
-                delete_from_r2(clean_current)
-            return uploaded_url
-    return clean_current
-
-
 def _split_media_slots(raw_value: str, slot_count: int = 3) -> list[str]:
     items = [part.strip() for part in (raw_value or "").split(",") if part.strip()]
     slots = items[:slot_count]
@@ -865,23 +854,39 @@ async def update_inicio(
         return RedirectResponse(url="/admin", status_code=303)
 
     form = await request.form()
-    media_slots = []
-    try:
-        for idx in (1, 2, 3):
-            resolved = await _resolve_media_slot(
-                upload=form.get(f"hero_media_{idx}_file"),
-                current_val=form.get(f"hero_media_{idx}_current") or "",
-                folder="hero",
-            )
-            if resolved:
-                media_slots.append(resolved)
-    except HTTPException as exc:
-        return RedirectResponse(url=f"/admin?tab=inicio&error={exc.detail.replace(' ', '+')}", status_code=303)
-    except Exception as exc:
-        print(f"Error subiendo media de inicio a R2: {exc}")
-        return RedirectResponse(url="/admin?tab=inicio&error=Error+al+subir+archivo+a+R2", status_code=303)
+    current_slots = [
+        (hero_media_1_current or "").strip(),
+        (hero_media_2_current or "").strip(),
+        (hero_media_3_current or "").strip(),
+    ]
+    resolved_slots: list[str] = []
+    upload_errors: list[str] = []
 
-    combined_media = _join_media_slots(*media_slots)
+    for idx in (1, 2, 3):
+        clean_current = current_slots[idx - 1]
+        upload = form.get(f"hero_media_{idx}_file")
+        if upload is not None and getattr(upload, "filename", ""):
+            try:
+                uploaded_url = await upload_to_r2(upload, folder="hero")
+                if uploaded_url:
+                    if clean_current and clean_current != uploaded_url:
+                        delete_from_r2(clean_current)
+                    resolved_slots.append(uploaded_url)
+                elif clean_current:
+                    resolved_slots.append(clean_current)
+            except HTTPException as exc:
+                upload_errors.append(f"Media {idx}: {exc.detail}")
+                if clean_current:
+                    resolved_slots.append(clean_current)
+            except Exception as exc:
+                print(f"Error subiendo hero_media_{idx} a R2: {exc}")
+                upload_errors.append(f"Media {idx}: error al subir a R2")
+                if clean_current:
+                    resolved_slots.append(clean_current)
+        elif clean_current:
+            resolved_slots.append(clean_current)
+
+    combined_media = _join_media_slots(*resolved_slots)
     combined_durations = _join_durations(
         hero_media_1_duration,
         hero_media_2_duration,
@@ -889,32 +894,47 @@ async def update_inicio(
     )
 
     conn = get_db_connection()
-    if conn:
-        try:
-            with conn.cursor() as cur:
-                configs = [
-                    ("HERO_BADGE_TEXT", hero_badge_text.strip()),
-                    ("HERO_TITLE", hero_title.strip()),
-                    ("HERO_SUBTITLE", hero_subtitle.strip()),
-                    ("HERO_CTA_PRIMARY_TEXT", hero_cta_primary_text.strip()),
-                    ("HERO_CTA_PRIMARY_URL", hero_cta_primary_url.strip()),
-                    ("HERO_CTA_SECONDARY_TEXT", hero_cta_secondary_text.strip()),
-                    ("HERO_CTA_SECONDARY_URL", hero_cta_secondary_url.strip()),
-                    ("HERO_SLIDER_PHOTOS", combined_media),
-                    ("HERO_SLIDER_DURATIONS", combined_durations),
-                ]
-                for key, val in configs:
-                    cur.execute(
-                        "INSERT INTO site_config (key, value) VALUES (%s, %s) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;",
-                        (key, val),
-                    )
-                conn.commit()
-            return RedirectResponse(url="/admin?tab=inicio&success=Inicio+actualizado", status_code=303)
-        except Exception:
-            conn.rollback()
-        finally:
-            conn.close()
-    return RedirectResponse(url="/admin?tab=inicio&error=Error+al+guardar", status_code=303)
+    if not conn:
+        return RedirectResponse(url="/admin?tab=inicio&error=Error+de+conexion+a+DB", status_code=303)
+
+    try:
+        with conn.cursor() as cur:
+            configs = [
+                ("HERO_BADGE_TEXT", hero_badge_text.strip()),
+                ("HERO_TITLE", hero_title.strip()),
+                ("HERO_SUBTITLE", hero_subtitle.strip()),
+                ("HERO_CTA_PRIMARY_TEXT", hero_cta_primary_text.strip()),
+                ("HERO_CTA_PRIMARY_URL", hero_cta_primary_url.strip()),
+                ("HERO_CTA_SECONDARY_TEXT", hero_cta_secondary_text.strip()),
+                ("HERO_CTA_SECONDARY_URL", hero_cta_secondary_url.strip()),
+                ("HERO_SLIDER_PHOTOS", combined_media),
+                ("HERO_SLIDER_DURATIONS", combined_durations),
+            ]
+            for key, val in configs:
+                cur.execute(
+                    """
+                    INSERT INTO site_config (key, value)
+                    VALUES (%s, %s)
+                    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+                    """,
+                    (key, val),
+                )
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        print(f"Error guardando site_config en update-inicio: {exc}")
+        return RedirectResponse(url="/admin?tab=inicio&error=Error+al+guardar+en+DB", status_code=303)
+    finally:
+        conn.close()
+
+    if upload_errors:
+        detalle = " | ".join(upload_errors).replace(" ", "+")
+        return RedirectResponse(
+            url=f"/admin?tab=inicio&error=Textos+guardados,+pero+fallo+R2:+{detalle}",
+            status_code=303,
+        )
+
+    return RedirectResponse(url="/admin?tab=inicio&success=Inicio+actualizado", status_code=303)
 
 
 @router.post("/save-banners-secciones")
@@ -957,187 +977,14 @@ async def save_banners_secciones(
         return RedirectResponse(url="/admin?tab=banners&error=Error+de+conexion", status_code=303)
 
     form = await request.form()
+    upload_errors: list[str] = []
 
     async def _collect_banner_media(banner_prefix: str) -> str:
-        collected = []
+        collected: list[str] = []
         for idx in (1, 2, 3):
             field_base = f"{banner_prefix}_media_{idx}"
-            resolved = await _resolve_media_slot(
-                upload=form.get(f"{field_base}_file"),
-                current_val=form.get(f"{field_base}_current") or "",
-                folder=banner_prefix,
-            )
-            if resolved:
-                collected.append(resolved)
-        return _join_media_slots(*collected)
-
-    try:
-        b1_media = await _collect_banner_media("side_banner_1")
-        b2_media = await _collect_banner_media("side_banner_2")
-        b3_media = await _collect_banner_media("side_banner_3")
-        b4_media = await _collect_banner_media("side_banner_4")
-    except HTTPException as exc:
-        return RedirectResponse(url=f"/admin?tab=banners&error={exc.detail.replace(' ', '+')}", status_code=303)
-    except Exception as exc:
-        print(f"Error subiendo media de banners a R2: {exc}")
-        return RedirectResponse(url="/admin?tab=banners&error=Error+al+subir+archivo+a+R2", status_code=303)
-
-    pairs = [
-        ("HERO_GRID_COLS", hero_grid_cols.strip()),
-        ("HERO_MAIN_COL_SPAN", hero_main_col_span.strip()),
-        ("HERO_SIDE_COL_SPAN", hero_side_col_span.strip()),
-        ("SIDE_BANNERS_GRID_COLS", side_banners_grid_cols.strip()),
-        ("SIDE_BANNERS_GRID_ROWS", side_banners_grid_rows.strip()),
-        ("SLIDER_PHOTOS_PER_BANNER", slider_photos_per_banner.strip()),
-        ("SLIDER_TRANSITION_MS", slider_transition_ms.strip()),
-        ("SLIDER_FADE_MS", slider_fade_ms.strip()),
-        ("SIDE_BANNER_1_TITLE", side_banner_1_title.strip()),
-        ("SIDE_BANNER_1_PHOTOS", b1_media),
-        ("SIDE_BANNER_1_DURATIONS", _join_durations(side_banner_1_media_1_duration, side_banner_1_media_2_duration, side_banner_1_media_3_duration)),
-        ("SIDE_BANNER_2_TITLE", side_banner_2_title.strip()),
-        ("SIDE_BANNER_2_PHOTOS", b2_media),
-        ("SIDE_BANNER_2_DURATIONS", _join_durations(side_banner_2_media_1_duration, side_banner_2_media_2_duration, side_banner_2_media_3_duration)),
-        ("SIDE_BANNER_3_TITLE", side_banner_3_title.strip()),
-        ("SIDE_BANNER_3_PHOTOS", b3_media),
-        ("SIDE_BANNER_3_DURATIONS", _join_durations(side_banner_3_media_1_duration, side_banner_3_media_2_duration, side_banner_3_media_3_duration)),
-        ("SIDE_BANNER_4_TITLE", side_banner_4_title.strip()),
-        ("SIDE_BANNER_4_PHOTOS", b4_media),
-        ("SIDE_BANNER_4_DURATIONS", _join_durations(side_banner_4_media_1_duration, side_banner_4_media_2_duration, side_banner_4_media_3_duration)),
-        ("HOME_SECTIONS_ORDER", home_sections_order.strip()),
-        ("SHOW_SECTION_HERO", show_section_hero.strip()),
-        ("SHOW_SECTION_DIRECTORY", show_section_directory.strip()),
-        ("SHOW_SECTION_MAP", show_section_map.strip()),
-    ]
-
-    try:
-        with conn.cursor() as cur:
-            for key, val in pairs:
-                cur.execute(
-                    """
-                    INSERT INTO site_config (key, value)
-                    VALUES (%s, %s)
-                    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
-                    """,
-                    (key, val),
-                )
-        conn.commit()
-        return RedirectResponse(url="/admin?tab=banners&success=Banners+y+secciones+guardados", status_code=303)
-    except Exception as exc:
-        conn.rollback()
-        print(f"Error al guardar banners y secciones: {exc}")
-        return RedirectResponse(url="/admin?tab=banners&error=No+se+pudo+guardar", status_code=303)
-    finally:
-        conn.close()
-
-
-@router.post("/save-promo")
-async def save_promo(
-    request: Request,
-    title: str = Form(...),
-    discount_tag: str = Form(...),
-    description: str = Form(...),
-    store_id: str = Form(None),
-    valid_until: str = Form(None),
-):
-    if not _verify_session(request):
-        return RedirectResponse(url="/admin", status_code=303)
-    conn = get_db_connection()
-    if conn:
-        try:
-            with conn.cursor() as cur:
-                store_val = int(store_id) if store_id and store_id.isdigit() else None
-                until_val = valid_until if valid_until else None
-                cur.execute(
-                    "INSERT INTO promotions (store_id, title, discount_tag, description, valid_until, is_active) VALUES (%s, %s, %s, %s, %s, TRUE);",
-                    (store_val, title.strip(), discount_tag.strip(), description.strip(), until_val),
-                )
-                conn.commit()
-            return RedirectResponse(url="/admin?tab=promociones&success=Promocion+publicada", status_code=303)
-        except Exception:
-            conn.rollback()
-        finally:
-            conn.close()
-    return RedirectResponse(url="/admin?tab=promociones&error=Error+al+guardar", status_code=303)
-
-
-@router.post("/save-event")
-async def save_event(
-    request: Request,
-    title: str = Form(...),
-    organizer: str = Form(...),
-    location: str = Form(...),
-    start_date: str = Form(...),
-    end_date: str = Form(...),
-    start_time: str = Form(...),
-    image_url: str = Form(None),
-    description: str = Form(...),
-):
-    if not _verify_session(request):
-        return RedirectResponse(url="/admin", status_code=303)
-    conn = get_db_connection()
-    if conn:
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO events (title, organizer, start_date, end_date, start_time, image_url, location, description, is_active) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE);",
-                    (
-                        title.strip(),
-                        organizer.strip(),
-                        start_date,
-                        end_date,
-                        start_time.strip(),
-                        (image_url or "").strip() or None,
-                        location.strip(),
-                        description.strip(),
-                    ),
-                )
-                conn.commit()
-            return RedirectResponse(url="/admin?tab=auditorio&success=Reserva+registrada", status_code=303)
-        except Exception as e:
-            conn.rollback()
-            print(f"Error al registrar evento: {e}")
-        finally:
-            conn.close()
-    return RedirectResponse(url="/admin?tab=auditorio&error=Error+al+reservar", status_code=303)
-
-
-@router.post("/login")
-async def admin_login(username: str = Form(...), password: str = Form(...)):
-    clean_user = (username or "").strip().lower()
-    if not clean_user or not password:
-        return RedirectResponse(url="/admin?error=Credenciales+incorrectas", status_code=303)
-
-    conn = get_db_connection()
-    user = None
-    if conn:
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT password_hash, full_name, username, is_active FROM users WHERE LOWER(username) = %s",
-                    (clean_user,),
-                )
-                user = cur.fetchone()
-        finally:
-            conn.close()
-
-    if user and user["is_active"] and pwd_context.verify(password, user["password_hash"]):
-        display_name = user["full_name"] or user["username"]
-        token = _sign_session(display_name)
-        response = RedirectResponse(url="/admin", status_code=303)
-        response.set_cookie(
-            key=_cookie_name(),
-            value=token,
-            max_age=_get_session_max_age(),
-            httponly=True,
-            samesite="lax",
-            secure=_is_https_cookie(),
-        )
-        return response
-    return RedirectResponse(url="/admin?error=Credenciales+incorrectas", status_code=303)
-
-
-@router.get("/logout")
-async def admin_logout():
-    response = RedirectResponse(url="/admin", status_code=303)
-    response.delete_cookie(key=_cookie_name())
-    return response
+            clean_current = (form.get(f"{field_base}_current") or "").strip()
+            upload = form.get(f"{field_base}_file")
+            if upload is not None and getattr(upload, "filename", ""):
+                try:
+                    uploaded_url = await upload_to

@@ -68,7 +68,19 @@ templates = Jinja2Templates(directory=templates_dir)
 
 @app.get("/", response_class=HTMLResponse)
 async def leer_raiz(request: Request):
-    return templates.TemplateResponse(request, "index.html", {"title": app_title})
+    try:
+        hero_cfg = get_hero_layout_config()
+    except Exception as exc:
+        print(f"Advertencia cargando hero_layout en /: {exc}")
+        hero_cfg = {}
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "title": app_title,
+            "hero_config": hero_cfg,
+        },
+    )
 
 
 @app.get("/api/web/hero-layout")
