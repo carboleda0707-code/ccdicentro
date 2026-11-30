@@ -194,6 +194,56 @@
         </section>
     </main>
 
+    <!-- Modal de Detalle de Tienda (Fotos, Video y Descripciones) -->
+    <div id="storeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeStoreDetailModal();">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full"></span>
+                        <span id="modal-store-local" class="text-[11px] font-bold text-brand-gold bg-amber-50 px-2.5 py-1 rounded-lg"></span>
+                        <span id="modal-store-floor" class="text-[11px] font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200"></span>
+                    </div>
+                    <h3 id="modal-store-name" class="text-2xl font-extrabold text-brand-navy"></h3>
+                    <p id="modal-store-hours" class="text-xs text-slate-500"></p>
+                </div>
+                <button type="button" onclick="closeStoreDetailModal()" aria-label="Cerrar modal"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Descripción del Local</h4>
+                <p id="modal-store-description" class="text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+
+            <div id="modal-store-video-section" class="hidden space-y-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Video Institucional</h4>
+                <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
+                    <video id="modal-store-video" controls playsinline class="w-full max-h-96 object-contain mx-auto"></video>
+                </div>
+                <p id="modal-store-video-caption" class="text-xs font-medium text-slate-600"></p>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Galería de Fotos</h4>
+                <div id="modal-store-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <a id="modal-store-whatsapp" href="#" target="_blank"
+                    class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-sm transition">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> Contactar por WhatsApp
+                </a>
+                <button type="button" onclick="closeStoreDetailModal()"
+                    class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let STORES_DATA = [];
         let CATEGORIES_DATA = [];
@@ -533,6 +583,96 @@
             `;
         }
 
+        function findStoreById(storeId) {
+            return STORES_DATA.find(item => String(item.id) === String(storeId));
+        }
+
+        function openStoreDetailModal(storeId) {
+            const store = findStoreById(storeId);
+            if (!store) return;
+
+            const modal = document.getElementById('storeDetailModal');
+            document.getElementById('modal-store-name').textContent = store.name || 'Local';
+            document.getElementById('modal-store-category').textContent = store.category_name || store.category || 'General';
+            document.getElementById('modal-store-local').textContent = store.local_number ? `Local ${store.local_number}` : 'Local';
+            document.getElementById('modal-store-floor').textContent = store.floor_level || 'Planta Baja';
+            document.getElementById('modal-store-hours').innerHTML = store.hours
+                ? `<i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${escapeHtml(store.hours)}`
+                : '';
+            document.getElementById('modal-store-description').textContent = store.description || 'Sin descripción registrada para este local.';
+
+            const waLink = document.getElementById('modal-store-whatsapp');
+            const cleanWa = String(store.whatsapp || '').replace(/\D/g, '');
+            if (cleanWa) {
+                waLink.href = `https://wa.me/593${cleanWa.replace(/^0+/, '')}`;
+                waLink.classList.remove('pointer-events-none', 'opacity-50');
+            } else {
+                waLink.href = '#';
+                waLink.classList.add('pointer-events-none', 'opacity-50');
+            }
+
+            const captions = store.media_captions || store.captions || {};
+            const videoSection = document.getElementById('modal-store-video-section');
+            const videoEl = document.getElementById('modal-store-video');
+            const videoCaptionEl = document.getElementById('modal-store-video-caption');
+            const videoUrl = (store.video_url || '').trim();
+
+            if (videoUrl) {
+                videoEl.src = videoUrl;
+                videoCaptionEl.textContent = captions.video_file || 'Video del local';
+                videoSection.classList.remove('hidden');
+            } else {
+                videoEl.pause();
+                videoEl.removeAttribute('src');
+                videoSection.classList.add('hidden');
+            }
+
+            const photoEntries = [
+                { key: 'main_photo', url: (store.logo_url || '').trim(), fallbackTitle: 'Foto Principal / Logo' },
+                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto Adicional 1' },
+                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto Adicional 2' },
+                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto Adicional 3' },
+                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto Adicional 4' },
+                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto Adicional 5' }
+            ].filter(item => item.url);
+
+            const galleryEl = document.getElementById('modal-store-gallery');
+            if (photoEntries.length === 0) {
+                galleryEl.innerHTML = `
+                    <div class="col-span-full p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400">
+                        Este local aún no tiene fotos cargadas en su galería.
+                    </div>
+                `;
+            } else {
+                galleryEl.innerHTML = photoEntries.map(item => {
+                    const capText = (captions[item.key] || '').trim() || item.fallbackTitle;
+                    return `
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
+                            <div class="h-52 bg-slate-100 overflow-hidden">
+                                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(capText)}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="p-3 bg-white border-t border-slate-100">
+                                <p class="text-xs font-semibold text-slate-700">${escapeHtml(capText)}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeStoreDetailModal() {
+            const modal = document.getElementById('storeDetailModal');
+            const videoEl = document.getElementById('modal-store-video');
+            if (videoEl) {
+                videoEl.pause();
+            }
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function renderStores() {
             const grid = document.getElementById('stores-grid');
             grid.innerHTML = '';
@@ -582,9 +722,16 @@
                     </div>
                     <div class="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                         <span class="text-slate-400 truncate"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${safeHours}</span>
-                        <a href="https://wa.me/593${escapeHtml(store.whatsapp || '')}" target="_blank" class="shrink-0 font-bold text-emerald-600 hover:underline flex items-center gap-1">
-                            <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                        </a>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <button type="button" onclick="openStoreDetailModal('${escapeHtml(store.id)}')"
+                                class="font-bold text-brand-navy hover:text-brand-gold transition inline-flex items-center gap-1">
+                                <span>Ver más</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </button>
+                            <a href="https://wa.me/593${escapeHtml(store.whatsapp || '')}" target="_blank" class="font-bold text-emerald-600 hover:underline flex items-center gap-1">
+                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
+                            </a>
+                        </div>
                     </div>
                 `;
                 grid.appendChild(card);

@@ -19,6 +19,15 @@ async function inicializarDicentro() {
     irAInicio();
 }
 
+function escaparHtml(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function limpiarSliders() {
     while (sliderTimers.length > 0) {
         const timerId = sliderTimers.pop();
@@ -225,10 +234,10 @@ function renderizarCategoriasHome() {
     }
 
     grid.innerHTML = categorias.map((c) => `
-        <div onclick="filtrarCategoria('${c.name}')" class="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-center cursor-pointer hover:bg-slate-900 hover:text-white transition-all group shadow-xs">
+        <div onclick="filtrarCategoria('${escaparHtml(c.name)}')" class="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-center cursor-pointer hover:bg-slate-900 hover:text-white transition-all group shadow-xs">
             <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center text-xl mx-auto mb-2 group-hover:bg-amber-600 group-hover:text-white transition">${c.icon || ""}</div>
-            <h3 class="text-xs font-bold text-slate-900 group-hover:text-white">${c.name}</h3>
-            <p class="text-[10px] text-slate-500 group-hover:text-slate-300 mt-1">${c.description || ""}</p>
+            <h3 class="text-xs font-bold text-slate-900 group-hover:text-white">${escaparHtml(c.name)}</h3>
+            <p class="text-[10px] text-slate-500 group-hover:text-slate-300 mt-1">${escaparHtml(c.description || "")}</p>
         </div>
     `).join("");
 }
@@ -245,16 +254,16 @@ function renderizarDirectorio(lista) {
     container.innerHTML = lista.map((t) => `
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
             <div>
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md uppercase">${t.category_name || ""}</span>
-                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">Local ${t.local_number}</span>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md uppercase">${escaparHtml(t.category_name || "")}</span>
+                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded shrink-0">Local ${escaparHtml(t.local_number)}</span>
                 </div>
-                <h3 class="text-base font-extrabold text-slate-900 mb-1">${t.name}</h3>
-                <p class="text-xs text-slate-600 line-clamp-2 mb-3">${t.description || ""}</p>
+                <h3 class="text-base font-extrabold text-slate-900 mb-1">${escaparHtml(t.name)}</h3>
+                <p class="text-xs text-slate-600 line-clamp-2 mb-3">${escaparHtml(t.description || "")}</p>
             </div>
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span class="text-slate-500">${t.hours || ""}</span>
-                <button onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer">Ver Info &gt;</button>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500 truncate">${escaparHtml(t.hours || "")}</span>
+                <button type="button" onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">Ver Info &gt;</button>
             </div>
         </div>
     `).join("");
@@ -266,7 +275,7 @@ function poblarSelectorSubcategorias() {
 
     let html = `<option value="TODOS">Todos los Locales</option>`;
     categorias.forEach((c) => {
-        html += `<option value="${c.name}">${c.name}</option>`;
+        html += `<option value="${escaparHtml(c.name)}">${escaparHtml(c.name)}</option>`;
     });
     select.innerHTML = html;
 }
@@ -322,18 +331,18 @@ function renderizarPlanoMapa(planta) {
 
     const localesPiso = tiendas.filter((t) => (t.floor_level || "").toLowerCase() === planta.toLowerCase());
     if (localesPiso.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">No hay locales registrados en ${planta}.</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">No hay locales registrados en ${escaparHtml(planta)}.</div>`;
         return;
     }
 
     container.innerHTML = localesPiso.map((t) => `
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-white hover:border-amber-500 transition">
+        <div onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-white hover:border-amber-500 transition cursor-pointer">
             <div class="flex justify-between text-xs font-extrabold text-amber-500 mb-1">
-                <span>LOCAL ${t.local_number}</span>
-                <span>${t.category_name || ""}</span>
+                <span>LOCAL ${escaparHtml(t.local_number)}</span>
+                <span>${escaparHtml(t.category_name || "")}</span>
             </div>
-            <h4 class="text-sm font-bold text-white mb-1">${t.name}</h4>
-            <p class="text-[11px] text-slate-400">${t.phone || ""}</p>
+            <h4 class="text-sm font-bold text-white mb-1">${escaparHtml(t.name)}</h4>
+            <p class="text-[11px] text-slate-400">${escaparHtml(t.phone || "")}</p>
         </div>
     `).join("");
 }
@@ -367,9 +376,9 @@ async function filtrarPromociones() {
     const cardsHtml = promociones.length > 0
         ? promociones.map((p) => `
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm text-left">
-                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">${p.discount_tag || ""}</span>
-                <h3 class="text-base font-black text-slate-900 mt-2">${p.title}</h3>
-                <p class="text-xs text-slate-600 mt-1">${p.description || ""}</p>
+                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">${escaparHtml(p.discount_tag || "")}</span>
+                <h3 class="text-base font-black text-slate-900 mt-2">${escaparHtml(p.title)}</h3>
+                <p class="text-xs text-slate-600 mt-1">${escaparHtml(p.description || "")}</p>
             </div>
         `).join("")
         : `<div class="col-span-full text-center py-8 text-slate-400 text-xs">No hay promociones activas.</div>`;
@@ -385,29 +394,81 @@ async function filtrarPromociones() {
 }
 
 function abrirModalLocalPorId(id) {
-    const t = tiendas.find((x) => x.id === id);
+    const t = tiendas.find((x) => Number(x.id) === Number(id));
     if (!t) return;
 
-    const wappLink = t.whatsapp ? `https://wa.me/${t.whatsapp}` : "#";
+    const captions = t.media_captions || t.captions || {};
+    const wappLink = t.whatsapp ? `https://wa.me/${String(t.whatsapp).replace(/\D/g, "")}` : "#";
+
+    const videoUrl = (t.video_url || "").trim();
+    const videoCaption = (captions.video_file || "").trim() || "Video del local";
+    const videoHtml = videoUrl
+        ? `
+            <div class="space-y-2 pt-2">
+                <b class="text-slate-900 block">Video Institucional:</b>
+                <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
+                    <video controls playsinline class="w-full max-h-80 object-contain mx-auto">
+                        <source src="${escaparHtml(videoUrl)}">
+                    </video>
+                </div>
+                <p class="text-[11px] font-semibold text-slate-600">${escaparHtml(videoCaption)}</p>
+            </div>
+        `
+        : "";
+
+    const fotos = [
+        { key: "main_photo", url: (t.logo_url || "").trim(), tituloDefecto: "Foto Principal / Logo" },
+        { key: "photo_1", url: (t.photo_1 || "").trim(), tituloDefecto: "Foto Adicional 1" },
+        { key: "photo_2", url: (t.photo_2 || "").trim(), tituloDefecto: "Foto Adicional 2" },
+        { key: "photo_3", url: (t.photo_3 || "").trim(), tituloDefecto: "Foto Adicional 3" },
+        { key: "photo_4", url: (t.photo_4 || "").trim(), tituloDefecto: "Foto Adicional 4" },
+        { key: "photo_5", url: (t.photo_5 || "").trim(), tituloDefecto: "Foto Adicional 5" }
+    ].filter((item) => item.url);
+
+    const galeriaHtml = fotos.length > 0
+        ? `
+            <div class="space-y-2 pt-2">
+                <b class="text-slate-900 block">Galería de Fotos:</b>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${fotos.map((f) => {
+                        const descFoto = (captions[f.key] || "").trim() || f.tituloDefecto;
+                        return `
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
+                                <div class="h-44 bg-slate-100 overflow-hidden">
+                                    <img src="${escaparHtml(f.url)}" alt="${escaparHtml(descFoto)}" class="w-full h-full object-cover">
+                                </div>
+                                <div class="p-2.5 bg-white border-t border-slate-100">
+                                    <p class="text-[11px] font-semibold text-slate-700">${escaparHtml(descFoto)}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            </div>
+        `
+        : "";
+
     const contenido = `
         <div class="bg-slate-900 text-white p-5 rounded-2xl -mt-6 -mx-6 mb-4">
-            <span class="bg-amber-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Local ${t.local_number}</span>
-            <h3 class="text-xl font-black text-white mt-1">${t.name}</h3>
-            <p class="text-xs text-slate-300 mt-0.5">${t.category_name || ""}</p>
+            <span class="bg-amber-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase">Local ${escaparHtml(t.local_number)}</span>
+            <h3 class="text-xl font-black text-white mt-1">${escaparHtml(t.name)}</h3>
+            <p class="text-xs text-slate-300 mt-0.5">${escaparHtml(t.category_name || "")}</p>
         </div>
-        <div class="space-y-3 text-xs text-slate-700">
-            <div class="flex justify-between bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span><b>Horario:</b> ${t.hours || ""}</span>
-                <span><b>Teléfono:</b> ${t.phone || ""}</span>
+        <div class="space-y-3 text-xs text-slate-700 max-h-[70vh] overflow-y-auto pr-1">
+            <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
+                <span><b>Teléfono:</b> ${escaparHtml(t.phone || "")}</span>
             </div>
             <div>
                 <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
-                <p class="text-slate-600 leading-relaxed">${t.description || ""}</p>
+                <p class="text-slate-600 leading-relaxed">${escaparHtml(t.description || "")}</p>
             </div>
+            ${videoHtml}
+            ${galeriaHtml}
         </div>
         <div class="mt-6 pt-4 border-t border-slate-100 flex gap-2">
-            ${t.whatsapp ? `<a href="${wappLink}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">WhatsApp</a>` : ""}
-            <button onclick="cerrarModalLocal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-3 rounded-xl transition">Cerrar</button>
+            ${t.whatsapp ? `<a href="${escaparHtml(wappLink)}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">WhatsApp</a>` : ""}
+            <button type="button" onclick="cerrarModalLocal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-3 rounded-xl transition cursor-pointer">Cerrar</button>
         </div>
     `;
 
@@ -419,7 +480,11 @@ function abrirModalLocalPorId(id) {
 
 function cerrarModalLocal() {
     const modal = document.getElementById("modal-local");
-    if (modal) modal.classList.add("hidden");
+    if (modal) {
+        const videos = modal.querySelectorAll("video");
+        videos.forEach((v) => v.pause());
+        modal.classList.add("hidden");
+    }
 }
 
 function buscarLocal() {
