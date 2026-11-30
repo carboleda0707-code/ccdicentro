@@ -194,9 +194,9 @@
         </section>
     </main>
 
-    <!-- Modal de Detalle de Tienda (Fotos, Video y Descripciones) -->
+    <!-- Modal de Detalle de Tienda (Visor Central + Miniaturas a un Costado) -->
     <div id="storeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeStoreDetailModal();">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6">
             <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
                 <div class="space-y-1.5">
                     <div class="flex flex-wrap items-center gap-2">
@@ -218,17 +218,23 @@
                 <p id="modal-store-description" class="text-sm text-slate-700 leading-relaxed"></p>
             </div>
 
-            <div id="modal-store-video-section" class="hidden space-y-2">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Video Institucional</h4>
-                <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
-                    <video id="modal-store-video" controls playsinline class="w-full max-h-96 object-contain mx-auto"></video>
+            <div id="modal-store-media-stage" class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Multimedia del Local</h4>
+                    <span id="modal-media-counter" class="text-[11px] font-semibold text-slate-400"></span>
                 </div>
-                <p id="modal-store-video-caption" class="text-xs font-medium text-slate-600"></p>
-            </div>
 
-            <div class="space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Galería de Fotos</h4>
-                <div id="modal-store-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-9 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
+                        <div id="modal-main-viewer" class="h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden"></div>
+                        <div class="px-4 py-3 bg-white border-t border-slate-100 flex items-center justify-between gap-3">
+                            <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800"></p>
+                            <span id="modal-active-media-badge" class="shrink-0 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md bg-amber-50 text-amber-700"></span>
+                        </div>
+                    </div>
+
+                    <div id="modal-media-thumbnails" class="lg:col-span-3 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-x-visible lg:max-h-[445px] lg:overflow-y-auto pb-1 lg:pb-0 lg:pr-1"></div>
+                </div>
             </div>
 
             <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -250,6 +256,8 @@
         let currentCategory = 'todas';
         let currentSearchQuery = '';
         let currentFloor = 'PB';
+        let ACTIVE_STORE_MEDIA = [];
+        let ACTIVE_MEDIA_INDEX = 0;
 
         const DEFAULT_HERO_CFG = {
             side_cols: 2,
@@ -462,7 +470,7 @@
             const cta2 = document.getElementById('hero-cta-secondary');
             const cta2Text = document.getElementById('hero-cta-secondary-text');
 
-            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero?.badge_text || DEFAULT_HERO_CFG.hero.badge_text}`;
+            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${escapeHtml(cfg.hero?.badge_text || DEFAULT_HERO_CFG.hero.badge_text)}`;
             if (titleEl) titleEl.textContent = cfg.hero?.title || DEFAULT_HERO_CFG.hero.title;
             if (subtitleEl) subtitleEl.textContent = cfg.hero?.subtitle || DEFAULT_HERO_CFG.hero.subtitle;
             if (cta1 && cfg.hero?.cta_primary_url) cta1.href = cfg.hero.cta_primary_url;
@@ -532,8 +540,8 @@
 
                 CATEGORIES_DATA.forEach(cat => {
                     html += `
-                        <button onclick="filtrarPorCategoria('${cat.slug}', this)" class="cat-btn bg-white hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-full text-xs font-semibold border border-slate-200 transition shrink-0">
-                            <i class="fa-solid ${cat.icon || 'fa-store'} mr-1.5"></i> ${cat.name}
+                        <button onclick="filtrarPorCategoria('${escapeHtml(cat.slug)}', this)" class="cat-btn bg-white hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-full text-xs font-semibold border border-slate-200 transition shrink-0">
+                            <i class="fa-solid ${escapeHtml(cat.icon || 'fa-store')} mr-1.5"></i> ${escapeHtml(cat.name)}
                         </button>
                     `;
                 });
@@ -587,6 +595,115 @@
             return STORES_DATA.find(item => String(item.id) === String(storeId));
         }
 
+        function buildStoreMediaItems(store) {
+            const captions = store.media_captions || store.captions || {};
+            const items = [];
+
+            const photoEntries = [
+                { key: 'main_photo', url: (store.logo_url || '').trim(), fallbackTitle: 'Foto Principal' },
+                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto Adicional 1' },
+                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto Adicional 2' },
+                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto Adicional 3' },
+                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto Adicional 4' },
+                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto Adicional 5' }
+            ];
+
+            photoEntries.forEach(entry => {
+                if (entry.url) {
+                    items.push({
+                        type: 'image',
+                        url: entry.url,
+                        caption: (captions[entry.key] || '').trim() || entry.fallbackTitle
+                    });
+                }
+            });
+
+            const videoUrl = (store.video_url || '').trim();
+            if (videoUrl) {
+                items.push({
+                    type: 'video',
+                    url: videoUrl,
+                    caption: (captions.video_file || '').trim() || 'Video Institucional'
+                });
+            }
+
+            return items;
+        }
+
+        function renderStoreMediaStage() {
+            const stageEl = document.getElementById('modal-store-media-stage');
+            const viewerEl = document.getElementById('modal-main-viewer');
+            const thumbsEl = document.getElementById('modal-media-thumbnails');
+            const captionEl = document.getElementById('modal-active-media-caption');
+            const badgeEl = document.getElementById('modal-active-media-badge');
+            const counterEl = document.getElementById('modal-media-counter');
+
+            if (!stageEl || !viewerEl || !thumbsEl) return;
+
+            if (!ACTIVE_STORE_MEDIA.length) {
+                stageEl.classList.add('hidden');
+                viewerEl.innerHTML = '';
+                thumbsEl.innerHTML = '';
+                return;
+            }
+
+            stageEl.classList.remove('hidden');
+            const current = ACTIVE_STORE_MEDIA[ACTIVE_MEDIA_INDEX] || ACTIVE_STORE_MEDIA[0];
+
+            if (current.type === 'video') {
+                viewerEl.className = 'h-72 sm:h-96 bg-slate-950 flex items-center justify-center overflow-hidden';
+                viewerEl.innerHTML = `<video id="modal-active-video" src="${escapeHtml(current.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
+                if (badgeEl) badgeEl.textContent = 'Video';
+            } else {
+                viewerEl.className = 'h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden';
+                viewerEl.innerHTML = `<img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.caption)}" class="w-full h-full object-contain">`;
+                if (badgeEl) badgeEl.textContent = 'Foto';
+            }
+
+            if (captionEl) captionEl.textContent = current.caption;
+            if (counterEl) counterEl.textContent = `${ACTIVE_MEDIA_INDEX + 1} / ${ACTIVE_STORE_MEDIA.length}`;
+
+            thumbsEl.innerHTML = ACTIVE_STORE_MEDIA.map((item, idx) => {
+                const isSelected = idx === ACTIVE_MEDIA_INDEX;
+                const borderCls = isSelected
+                    ? 'border-brand-gold ring-2 ring-brand-gold/30 bg-amber-50/40'
+                    : 'border-slate-200 hover:border-slate-300 bg-white';
+
+                const previewThumb = item.type === 'video'
+                    ? `
+                        <div class="relative w-full h-20 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
+                            <video src="${escapeHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
+                            <span class="absolute inset-0 flex items-center justify-center bg-slate-950/35">
+                                <span class="w-8 h-8 rounded-full bg-brand-gold text-white flex items-center justify-center shadow">
+                                    <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                                </span>
+                            </span>
+                        </div>
+                    `
+                    : `
+                        <div class="w-full h-20 rounded-lg overflow-hidden bg-slate-100">
+                            <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption)}" class="w-full h-full object-cover">
+                        </div>
+                    `;
+
+                return `
+                    <button type="button" onclick="selectStoreMediaItem(${idx})"
+                        class="w-40 sm:w-44 lg:w-full shrink-0 text-left p-2 rounded-xl border ${borderCls} transition cursor-pointer space-y-1.5">
+                        ${previewThumb}
+                        <p class="text-[11px] font-semibold text-slate-700 line-clamp-1">${escapeHtml(item.caption)}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectStoreMediaItem(index) {
+            if (!ACTIVE_STORE_MEDIA.length) return;
+            const prevVideo = document.getElementById('modal-active-video');
+            if (prevVideo) prevVideo.pause();
+            ACTIVE_MEDIA_INDEX = Math.max(0, Math.min(index, ACTIVE_STORE_MEDIA.length - 1));
+            renderStoreMediaStage();
+        }
+
         function openStoreDetailModal(storeId) {
             const store = findStoreById(storeId);
             if (!store) return;
@@ -611,53 +728,9 @@
                 waLink.classList.add('pointer-events-none', 'opacity-50');
             }
 
-            const captions = store.media_captions || store.captions || {};
-            const videoSection = document.getElementById('modal-store-video-section');
-            const videoEl = document.getElementById('modal-store-video');
-            const videoCaptionEl = document.getElementById('modal-store-video-caption');
-            const videoUrl = (store.video_url || '').trim();
-
-            if (videoUrl) {
-                videoEl.src = videoUrl;
-                videoCaptionEl.textContent = captions.video_file || 'Video del local';
-                videoSection.classList.remove('hidden');
-            } else {
-                videoEl.pause();
-                videoEl.removeAttribute('src');
-                videoSection.classList.add('hidden');
-            }
-
-            const photoEntries = [
-                { key: 'main_photo', url: (store.logo_url || '').trim(), fallbackTitle: 'Foto Principal / Logo' },
-                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto Adicional 1' },
-                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto Adicional 2' },
-                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto Adicional 3' },
-                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto Adicional 4' },
-                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto Adicional 5' }
-            ].filter(item => item.url);
-
-            const galleryEl = document.getElementById('modal-store-gallery');
-            if (photoEntries.length === 0) {
-                galleryEl.innerHTML = `
-                    <div class="col-span-full p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400">
-                        Este local aún no tiene fotos cargadas en su galería.
-                    </div>
-                `;
-            } else {
-                galleryEl.innerHTML = photoEntries.map(item => {
-                    const capText = (captions[item.key] || '').trim() || item.fallbackTitle;
-                    return `
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
-                            <div class="h-52 bg-slate-100 overflow-hidden">
-                                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(capText)}" class="w-full h-full object-cover">
-                            </div>
-                            <div class="p-3 bg-white border-t border-slate-100">
-                                <p class="text-xs font-semibold text-slate-700">${escapeHtml(capText)}</p>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
+            ACTIVE_STORE_MEDIA = buildStoreMediaItems(store);
+            ACTIVE_MEDIA_INDEX = 0;
+            renderStoreMediaStage();
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -665,7 +738,7 @@
 
         function closeStoreDetailModal() {
             const modal = document.getElementById('storeDetailModal');
-            const videoEl = document.getElementById('modal-store-video');
+            const videoEl = document.getElementById('modal-active-video');
             if (videoEl) {
                 videoEl.pause();
             }

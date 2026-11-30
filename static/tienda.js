@@ -8,6 +8,8 @@ let categorias = [];
 let promociones = [];
 let plantaActual = "Planta Baja";
 const sliderTimers = [];
+let modalMediaItems = [];
+let modalMediaIndex = 0;
 
 document.addEventListener("DOMContentLoaded", () => {
     inicializarDicentro();
@@ -132,7 +134,7 @@ async function cargarHeroDesdeEntorno() {
         const cta2TextEl = document.getElementById("hero-cta-secondary-text");
 
         if (badgeEl && cfg.hero?.badge_text) {
-            badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${cfg.hero.badge_text}`;
+            badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${escaparHtml(cfg.hero.badge_text)}`;
         }
         if (titleEl && cfg.hero?.title) {
             titleEl.textContent = cfg.hero.title;
@@ -393,56 +395,122 @@ async function filtrarPromociones() {
     vista.scrollIntoView({ behavior: "smooth" });
 }
 
+function construirMediosLocal(t) {
+    const captions = t.media_captions || t.captions || {};
+    const items = [];
+
+    const fotoDefs = [
+        { key: "main_photo", url: (t.logo_url || "").trim(), fallback: "Foto Principal" },
+        { key: "photo_1", url: (t.photo_1 || "").trim(), fallback: "Foto Adicional 1" },
+        { key: "photo_2", url: (t.photo_2 || "").trim(), fallback: "Foto Adicional 2" },
+        { key: "photo_3", url: (t.photo_3 || "").trim(), fallback: "Foto Adicional 3" },
+        { key: "photo_4", url: (t.photo_4 || "").trim(), fallback: "Foto Adicional 4" },
+        { key: "photo_5", url: (t.photo_5 || "").trim(), fallback: "Foto Adicional 5" }
+    ];
+
+    fotoDefs.forEach((def) => {
+        if (def.url) {
+            items.push({
+                type: "image",
+                url: def.url,
+                caption: (captions[def.key] || "").trim() || def.fallback
+            });
+        }
+    });
+
+    const videoUrl = (t.video_url || "").trim();
+    if (videoUrl) {
+        items.push({
+            type: "video",
+            url: videoUrl,
+            caption: (captions.video_file || "").trim() || "Video Institucional"
+        });
+    }
+
+    return items;
+}
+
+function renderizarEscenarioMedioModal() {
+    const visorEl = document.getElementById("modal-local-visor-principal");
+    const thumbsEl = document.getElementById("modal-local-miniaturas");
+    const captionEl = document.getElementById("modal-local-medio-caption");
+    const badgeEl = document.getElementById("modal-local-medio-badge");
+    if (!visorEl || !thumbsEl || !modalMediaItems.length) return;
+
+    const actual = modalMediaItems[modalMediaIndex] || modalMediaItems[0];
+
+    if (actual.type === "video") {
+        visorEl.className = "h-72 sm:h-96 bg-slate-950 flex items-center justify-center overflow-hidden";
+        visorEl.innerHTML = `<video id="modal-local-video-activo" src="${escaparHtml(actual.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
+        if (badgeEl) badgeEl.textContent = "Video";
+    } else {
+        visorEl.className = "h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden";
+        visorEl.innerHTML = `<img src="${escaparHtml(actual.url)}" alt="${escaparHtml(actual.caption)}" class="w-full h-full object-contain">`;
+        if (badgeEl) badgeEl.textContent = "Foto";
+    }
+
+    if (captionEl) captionEl.textContent = actual.caption;
+
+    thumbsEl.innerHTML = modalMediaItems.map((item, idx) => {
+        const activa = idx === modalMediaIndex;
+        const borderCls = activa
+            ? "border-amber-600 ring-2 ring-amber-500/25 bg-amber-50/40"
+            : "border-slate-200 hover:border-slate-300 bg-white";
+
+        const thumbVisual = item.type === "video"
+            ? `
+                <div class="relative w-full h-16 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
+                    <video src="${escaparHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
+                    <span class="w-7 h-7 rounded-full bg-amber-600 text-white flex items-center justify-center shadow absolute">
+                        <i class="fa-solid fa-play text-[10px] ml-0.5"></i>
+                    </span>
+                </div>
+            `
+            : `
+                <div class="w-full h-16 rounded-lg overflow-hidden bg-slate-100">
+                    <img src="${escaparHtml(item.url)}" alt="${escaparHtml(item.caption)}" class="w-full h-full object-cover">
+                </div>
+            `;
+
+        return `
+            <button type="button" onclick="seleccionarMedioModal(${idx})"
+                class="w-36 sm:w-40 lg:w-full shrink-0 text-left p-2 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
+                ${thumbVisual}
+                <p class="text-[11px] font-semibold text-slate-700 line-clamp-1">${escaparHtml(item.caption)}</p>
+            </button>
+        `;
+    }).join("");
+}
+
+function seleccionarMedioModal(indice) {
+    if (!modalMediaItems.length) return;
+    const vid = document.getElementById("modal-local-video-activo");
+    if (vid) vid.pause();
+    modalMediaIndex = Math.max(0, Math.min(indice, modalMediaItems.length - 1));
+    renderizarEscenarioMedioModal();
+}
+
 function abrirModalLocalPorId(id) {
     const t = tiendas.find((x) => Number(x.id) === Number(id));
     if (!t) return;
 
-    const captions = t.media_captions || t.captions || {};
+    modalMediaItems = construirMediosLocal(t);
+    modalMediaIndex = 0;
+
     const wappLink = t.whatsapp ? `https://wa.me/${String(t.whatsapp).replace(/\D/g, "")}` : "#";
-
-    const videoUrl = (t.video_url || "").trim();
-    const videoCaption = (captions.video_file || "").trim() || "Video del local";
-    const videoHtml = videoUrl
+    const bloqueMultimedia = modalMediaItems.length
         ? `
-            <div class="space-y-2 pt-2">
-                <b class="text-slate-900 block">Video Institucional:</b>
-                <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
-                    <video controls playsinline class="w-full max-h-80 object-contain mx-auto">
-                        <source src="${escaparHtml(videoUrl)}">
-                    </video>
-                </div>
-                <p class="text-[11px] font-semibold text-slate-600">${escaparHtml(videoCaption)}</p>
-            </div>
-        `
-        : "";
-
-    const fotos = [
-        { key: "main_photo", url: (t.logo_url || "").trim(), tituloDefecto: "Foto Principal / Logo" },
-        { key: "photo_1", url: (t.photo_1 || "").trim(), tituloDefecto: "Foto Adicional 1" },
-        { key: "photo_2", url: (t.photo_2 || "").trim(), tituloDefecto: "Foto Adicional 2" },
-        { key: "photo_3", url: (t.photo_3 || "").trim(), tituloDefecto: "Foto Adicional 3" },
-        { key: "photo_4", url: (t.photo_4 || "").trim(), tituloDefecto: "Foto Adicional 4" },
-        { key: "photo_5", url: (t.photo_5 || "").trim(), tituloDefecto: "Foto Adicional 5" }
-    ].filter((item) => item.url);
-
-    const galeriaHtml = fotos.length > 0
-        ? `
-            <div class="space-y-2 pt-2">
-                <b class="text-slate-900 block">Galería de Fotos:</b>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    ${fotos.map((f) => {
-                        const descFoto = (captions[f.key] || "").trim() || f.tituloDefecto;
-                        return `
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex flex-col">
-                                <div class="h-44 bg-slate-100 overflow-hidden">
-                                    <img src="${escaparHtml(f.url)}" alt="${escaparHtml(descFoto)}" class="w-full h-full object-cover">
-                                </div>
-                                <div class="p-2.5 bg-white border-t border-slate-100">
-                                    <p class="text-[11px] font-semibold text-slate-700">${escaparHtml(descFoto)}</p>
-                                </div>
-                            </div>
-                        `;
-                    }).join("")}
+            <div class="pt-2 space-y-2">
+                <b class="text-slate-900 block">Fotos y Video:</b>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+                    <div class="lg:col-span-9 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
+                        <div id="modal-local-visor-principal" class="h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden"></div>
+                        <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
+                            <span id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800"></span>
+                            <span id="modal-local-medio-badge" class="shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700"></span>
+                        </div>
+                    </div>
+                    <div id="modal-local-miniaturas" class="lg:col-span-3 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[430px] lg:overflow-y-auto pb-1 lg:pb-0"></div>
                 </div>
             </div>
         `
@@ -454,7 +522,7 @@ function abrirModalLocalPorId(id) {
             <h3 class="text-xl font-black text-white mt-1">${escaparHtml(t.name)}</h3>
             <p class="text-xs text-slate-300 mt-0.5">${escaparHtml(t.category_name || "")}</p>
         </div>
-        <div class="space-y-3 text-xs text-slate-700 max-h-[70vh] overflow-y-auto pr-1">
+        <div class="space-y-3 text-xs text-slate-700 max-h-[72vh] overflow-y-auto pr-1">
             <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
                 <span><b>Teléfono:</b> ${escaparHtml(t.phone || "")}</span>
@@ -463,8 +531,7 @@ function abrirModalLocalPorId(id) {
                 <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
                 <p class="text-slate-600 leading-relaxed">${escaparHtml(t.description || "")}</p>
             </div>
-            ${videoHtml}
-            ${galeriaHtml}
+            ${bloqueMultimedia}
         </div>
         <div class="mt-6 pt-4 border-t border-slate-100 flex gap-2">
             ${t.whatsapp ? `<a href="${escaparHtml(wappLink)}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">WhatsApp</a>` : ""}
@@ -476,6 +543,7 @@ function abrirModalLocalPorId(id) {
     const modal = document.getElementById("modal-local");
     if (modalContent) modalContent.innerHTML = contenido;
     if (modal) modal.classList.remove("hidden");
+    renderizarEscenarioMedioModal();
 }
 
 function cerrarModalLocal() {
