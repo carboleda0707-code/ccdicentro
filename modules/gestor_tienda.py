@@ -1,10 +1,23 @@
+import html
+import json
 import os
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from modules.db_connection import get_db_connection
 from modules.r2_manager import delete_from_r2, upload_to_r2
 
 router = APIRouter(prefix="/admin/stores", tags=["Gestión de Tiendas"])
+
+MEDIA_KEYS = ("main_photo", "photo_1", "photo_2", "photo_3", "photo_4", "photo_5", "video_file")
+MEDIA_LABELS = {
+    "main_photo": "Foto Principal",
+    "photo_1": "Foto Adicional 1",
+    "photo_2": "Foto Adicional 2",
+    "photo_3": "Foto Adicional 3",
+    "photo_4": "Foto Adicional 4",
+    "photo_5": "Foto Adicional 5",
+    "video_file": "Video Institucional",
+}
 
 
 def _get_folder(env_key: str) -> str:
@@ -17,20 +30,72 @@ def _get_folder(env_key: str) -> str:
 def _get_floor_levels() -> list[str]:
     raw = os.getenv("STORE_FLOOR_LEVELS", "").strip()
     if not raw:
-        return []
+        return ["Planta Baja", "Planta Alta"]
     return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def _ensure_media_captions_table(cur) -> None:
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS store_media_captions (
+            id SERIAL PRIMARY KEY,
+            store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+            media_key VARCHAR(32) NOT NULL,
+            caption TEXT NOT NULL DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (store_id, media_key)
+        );
+        """
+    )
+
+
+def _upsert_captions(cur, store_db_id: int, captions_map: dict[str, str]) -> None:
+    _ensure_media_captions_table(cur)
+    for key in MEDIA_KEYS:
+        text_val = (captions_map.get(key) or "").strip()
+        cur.execute(
+            """
+            INSERT INTO store_media_captions (store_id, media_key, caption, updated_at)
+            VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+            ON CONFLICT (store_id, media_key) DO UPDATE SET
+                caption = EXCLUDED.caption,
+                updated_at = CURRENT_TIMESTAMP;
+            """,
+            (store_db_id, key, text_val),
+        )
+
+
+def _load_all_captions(cur) -> dict[int, dict[str, str]]:
+    _ensure_media_captions_table(cur)
+    cur.execute("SELECT store_id, media_key, caption FROM store_media_captions;")
+    result: dict[int, dict[str, str]] = {}
+    for row in cur.fetchall():
+        sid = row["store_id"] if isinstance(row, dict) else row[0]
+        mkey = row["media_key"] if isinstance(row, dict) else row[1]
+        cap = row["caption"] if isinstance(row, dict) else row[2]
+        result.setdefault(int(sid), {})[str(mkey)] = str(cap or "")
+    return result
+
+
+def _extract_captions_from_form(form) -> dict[str, str]:
+    captions: dict[str, str] = {}
+    for key in MEDIA_KEYS:
+        raw = form.get(f"{key}_caption")
+        captions[key] = raw.strip() if isinstance(raw, str) else ""
+    return captions
 
 
 @router.post("/save")
 async def save_store(
+    request: Request,
     store_id: str = Form(...),
     name: str = Form(...),
     local_number: str = Form(...),
     floor_level: str = Form(...),
     category_id: str = Form(None),
-    description: str = Form(None),
-    hours: str = Form(""),
-    whatsapp: str = Form(None),
+    description: str = Form(""),
+    hours: str = Form("Lun-Sáb 09:00-20:00 | Dom 10:00-18:00"),
+    whatsapp: str = Form(""),
     main_photo: UploadFile = File(None),
     photo_1: UploadFile = File(None),
     photo_2: UploadFile = File(None),
@@ -39,6 +104,9 @@ async def save_store(
     photo_5: UploadFile = File(None),
     video_file: UploadFile = File(None),
 ):
+    form = await request.form()
+    captions_map = _extract_captions_from_form(form)
+
     logos_folder = _get_folder("R2_FOLDER_STORE_LOGOS")
     gallery_folder = _get_folder("R2_FOLDER_STORE_GALLERY")
     videos_folder = _get_folder("R2_FOLDER_STORE_VIDEOS")
@@ -59,9 +127,17 @@ async def save_store(
             delete_from_r2(url)
         return RedirectResponse(url="/admin?tab=tiendas&error=Error+de+conexion+a+base+de+datos", status_code=303)
 
+    clean_slug = (store_id or "").strip()
+    clean_name = (name or "").strip()
+    clean_local = (local_number or "").strip()
+    clean_floor = (floor_level or "").strip()
+    clean_desc = (description or "").strip()
+    clean_hours = (hours or "").strip() or "Lun-Sáb 09:00-20:00 | Dom 10:00-18:00"
+    clean_wa = (whatsapp or "").strip() or None
+    cat_val = int(category_id) if category_id and category_id.isdigit() else None
+
     try:
         with conn.cursor() as cur:
-            cat_val = int(category_id) if category_id and category_id.isdigit() else None
             cur.execute(
                 """
                 INSERT INTO stores (
@@ -74,7 +150,7 @@ async def save_store(
                     local_number = EXCLUDED.local_number,
                     floor_level = EXCLUDED.floor_level,
                     category_id = EXCLUDED.category_id,
-                    description = COALESCE(EXCLUDED.description, stores.description),
+                    description = EXCLUDED.description,
                     hours = COALESCE(NULLIF(EXCLUDED.hours, ''), stores.hours),
                     whatsapp = EXCLUDED.whatsapp,
                     logo_url = COALESCE(EXCLUDED.logo_url, stores.logo_url),
@@ -83,17 +159,18 @@ async def save_store(
                     photo_3 = COALESCE(EXCLUDED.photo_3, stores.photo_3),
                     photo_4 = COALESCE(EXCLUDED.photo_4, stores.photo_4),
                     photo_5 = COALESCE(EXCLUDED.photo_5, stores.photo_5),
-                    video_url = COALESCE(EXCLUDED.video_url, stores.video_url);
+                    video_url = COALESCE(EXCLUDED.video_url, stores.video_url)
+                RETURNING id;
                 """,
                 (
-                    store_id.strip(),
-                    name.strip(),
-                    local_number.strip(),
-                    floor_level.strip(),
+                    clean_slug,
+                    clean_name,
+                    clean_local,
+                    clean_floor,
                     cat_val,
-                    description,
-                    hours.strip(),
-                    whatsapp.strip() if whatsapp else None,
+                    clean_desc,
+                    clean_hours,
+                    clean_wa,
                     main_url,
                     p1_url,
                     p2_url,
@@ -103,14 +180,189 @@ async def save_store(
                     vid_url,
                 ),
             )
-            conn.commit()
-        return RedirectResponse(url="/admin?tab=tiendas&success=Tienda+multimedia+guardada", status_code=303)
+            row = cur.fetchone()
+            db_id = row["id"] if isinstance(row, dict) else row[0]
+            _upsert_captions(cur, int(db_id), captions_map)
+        conn.commit()
+        return RedirectResponse(url="/admin?tab=tiendas&success=Tienda+guardada+correctamente", status_code=303)
     except Exception as e:
         conn.rollback()
         for url in uploaded_urls:
             delete_from_r2(url)
         print(f"ERROR AL GUARDAR TIENDA: {e}")
         return RedirectResponse(url="/admin?tab=tiendas&error=No+se+pudo+guardar+la+tienda", status_code=303)
+    finally:
+        conn.close()
+
+
+@router.post("/update/{store_db_id}")
+async def update_store(
+    store_db_id: int,
+    request: Request,
+    store_id: str = Form(""),
+    name: str = Form(...),
+    local_number: str = Form(...),
+    floor_level: str = Form(...),
+    category_id: str = Form(None),
+    description: str = Form(""),
+    hours: str = Form("Lun-Sáb 09:00-20:00 | Dom 10:00-18:00"),
+    whatsapp: str = Form(""),
+    main_photo: UploadFile = File(None),
+    photo_1: UploadFile = File(None),
+    photo_2: UploadFile = File(None),
+    photo_3: UploadFile = File(None),
+    photo_4: UploadFile = File(None),
+    photo_5: UploadFile = File(None),
+    video_file: UploadFile = File(None),
+):
+    form = await request.form()
+    captions_map = _extract_captions_from_form(form)
+
+    conn = get_db_connection()
+    if not conn:
+        return RedirectResponse(url="/admin?tab=tiendas&error=Error+de+conexion+a+base+de+datos", status_code=303)
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT * FROM stores WHERE id = %s;", (store_db_id,))
+            existing = cur.fetchone()
+            if not existing:
+                return RedirectResponse(url="/admin?tab=tiendas&error=Tienda+no+encontrada", status_code=303)
+
+        logos_folder = _get_folder("R2_FOLDER_STORE_LOGOS")
+        gallery_folder = _get_folder("R2_FOLDER_STORE_GALLERY")
+        videos_folder = _get_folder("R2_FOLDER_STORE_VIDEOS")
+
+        uploads_spec = [
+            ("main_photo", "logo_url", main_photo, logos_folder),
+            ("photo_1", "photo_1", photo_1, gallery_folder),
+            ("photo_2", "photo_2", photo_2, gallery_folder),
+            ("photo_3", "photo_3", photo_3, gallery_folder),
+            ("photo_4", "photo_4", photo_4, gallery_folder),
+            ("photo_5", "photo_5", photo_5, gallery_folder),
+            ("video_file", "video_url", video_file, videos_folder),
+        ]
+
+        resolved_urls: dict[str, str | None] = {}
+        newly_uploaded: list[str] = []
+        old_to_delete: list[str] = []
+
+        for field_key, db_col, file_obj, folder_name in uploads_spec:
+            prev_url = (existing.get(db_col) or "").strip() if isinstance(existing, dict) else ""
+            remove_flag = str(form.get(f"remove_{field_key}") or "").lower() in ("1", "true", "on", "yes")
+            new_url = await upload_to_r2(file_obj, folder=folder_name)
+
+            if new_url:
+                resolved_urls[db_col] = new_url
+                newly_uploaded.append(new_url)
+                if prev_url and prev_url != new_url:
+                    old_to_delete.append(prev_url)
+            elif remove_flag:
+                resolved_urls[db_col] = None
+                if prev_url:
+                    old_to_delete.append(prev_url)
+            else:
+                resolved_urls[db_col] = prev_url or None
+
+        clean_slug = (store_id or existing.get("store_id") or "").strip() or None
+        clean_name = (name or "").strip()
+        clean_local = (local_number or "").strip()
+        clean_floor = (floor_level or "").strip()
+        clean_desc = (description or "").strip()
+        clean_hours = (hours or "").strip() or "Lun-Sáb 09:00-20:00 | Dom 10:00-18:00"
+        clean_wa = (whatsapp or "").strip() or None
+        cat_val = int(category_id) if category_id and category_id.isdigit() else None
+
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE stores SET
+                    store_id = COALESCE(%s, store_id),
+                    name = %s,
+                    local_number = %s,
+                    floor_level = %s,
+                    category_id = %s,
+                    description = %s,
+                    hours = %s,
+                    whatsapp = %s,
+                    logo_url = %s,
+                    photo_1 = %s,
+                    photo_2 = %s,
+                    photo_3 = %s,
+                    photo_4 = %s,
+                    photo_5 = %s,
+                    video_url = %s
+                WHERE id = %s;
+                """,
+                (
+                    clean_slug,
+                    clean_name,
+                    clean_local,
+                    clean_floor,
+                    cat_val,
+                    clean_desc,
+                    clean_hours,
+                    clean_wa,
+                    resolved_urls["logo_url"],
+                    resolved_urls["photo_1"],
+                    resolved_urls["photo_2"],
+                    resolved_urls["photo_3"],
+                    resolved_urls["photo_4"],
+                    resolved_urls["photo_5"],
+                    resolved_urls["video_url"],
+                    store_db_id,
+                ),
+            )
+            _upsert_captions(cur, store_db_id, captions_map)
+        conn.commit()
+
+        for old_url in old_to_delete:
+            delete_from_r2(old_url)
+
+        return RedirectResponse(url="/admin?tab=tiendas&success=Tienda+actualizada", status_code=303)
+    except Exception as e:
+        conn.rollback()
+        for u in locals().get("newly_uploaded", []):
+            delete_from_r2(u)
+        print(f"ERROR AL ACTUALIZAR TIENDA: {e}")
+        return RedirectResponse(url="/admin?tab=tiendas&error=No+se+pudo+actualizar+la+tienda", status_code=303)
+    finally:
+        conn.close()
+
+
+@router.post("/delete/{store_db_id}")
+async def delete_store(store_db_id: int):
+    conn = get_db_connection()
+    if not conn:
+        return RedirectResponse(url="/admin?tab=tiendas&error=Error+de+conexion+a+base+de+datos", status_code=303)
+
+    media_to_clean: list[str] = []
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT logo_url, photo_1, photo_2, photo_3, photo_4, photo_5, video_url FROM stores WHERE id = %s;",
+                (store_db_id,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return RedirectResponse(url="/admin?tab=tiendas&error=Tienda+no+encontrada", status_code=303)
+
+            for col in ("logo_url", "photo_1", "photo_2", "photo_3", "photo_4", "photo_5", "video_url"):
+                val = (row.get(col) if isinstance(row, dict) else None) or ""
+                if val.strip():
+                    media_to_clean.append(val.strip())
+
+            cur.execute("DELETE FROM stores WHERE id = %s;", (store_db_id,))
+        conn.commit()
+
+        for url in media_to_clean:
+            delete_from_r2(url)
+
+        return RedirectResponse(url="/admin?tab=tiendas&success=Tienda+eliminada", status_code=303)
+    except Exception as e:
+        conn.rollback()
+        print(f"ERROR AL ELIMINAR TIENDA: {e}")
+        return RedirectResponse(url="/admin?tab=tiendas&error=No+se+pudo+eliminar+la+tienda", status_code=303)
     finally:
         conn.close()
 
@@ -128,9 +380,30 @@ async def toggle_store(store_id: int):
     return RedirectResponse(url="/admin?tab=tiendas", status_code=303)
 
 
+def _render_create_media_inputs() -> str:
+    blocks = []
+    for key in MEDIA_KEYS:
+        label = MEDIA_LABELS[key]
+        accept = "video/*" if key == "video_file" else "image/*"
+        is_main = key == "main_photo"
+        label_cls = "block text-xs font-bold text-amber-800 mb-1" if is_main or key == "video_file" else "block text-[11px] font-bold text-slate-700 mb-1"
+        blocks.append(
+            f"""
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                <label class="{label_cls}">{label}</label>
+                <input type="file" name="{key}" accept="{accept}" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]">
+                <input type="text" name="{key}_caption" placeholder="Título o descripción de {label.lower()}..."
+                    class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            """
+        )
+    return "\n".join(blocks)
+
+
 def render_tiendas_tab():
     conn = get_db_connection()
     stores, categories = [], []
+    captions_by_store: dict[int, dict[str, str]] = {}
     if conn:
         try:
             with conn.cursor() as cur:
@@ -140,41 +413,122 @@ def render_tiendas_tab():
                 stores = cur.fetchall()
                 cur.execute("SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY name ASC;")
                 categories = cur.fetchall()
+                captions_by_store = _load_all_captions(cur)
         finally:
             conn.close()
 
-    cat_options = "".join([f'<option value="{c["id"]}">{c["name"]}</option>' for c in categories])
+    cat_options = "".join([f'<option value="{c["id"]}">{html.escape(str(c["name"]))}</option>' for c in categories])
     floor_levels = _get_floor_levels()
-    floor_options = "".join([f'<option value="{lvl}">{lvl}</option>' for lvl in floor_levels])
+    floor_options = "".join([f'<option value="{html.escape(lvl)}">{html.escape(lvl)}</option>' for lvl in floor_levels])
 
-    rows = "".join(
+    payload_list = []
+    rows_html = []
+
+    for s in stores:
+        sid = int(s["id"])
+        scaps = captions_by_store.get(sid, {})
+        payload_list.append(
+            {
+                "id": sid,
+                "store_id": s.get("store_id") or "",
+                "name": s.get("name") or "",
+                "local_number": s.get("local_number") or "",
+                "floor_level": s.get("floor_level") or "",
+                "category_id": s.get("category_id"),
+                "description": s.get("description") or "",
+                "hours": s.get("hours") or "Lun-Sáb 09:00-20:00 | Dom 10:00-18:00",
+                "whatsapp": s.get("whatsapp") or "",
+                "logo_url": s.get("logo_url") or "",
+                "photo_1": s.get("photo_1") or "",
+                "photo_2": s.get("photo_2") or "",
+                "photo_3": s.get("photo_3") or "",
+                "photo_4": s.get("photo_4") or "",
+                "photo_5": s.get("photo_5") or "",
+                "video_url": s.get("video_url") or "",
+                "captions": {k: scaps.get(k, "") for k in MEDIA_KEYS},
+            }
+        )
+
+        safe_name = html.escape(str(s.get("name") or ""))
+        safe_local = html.escape(str(s.get("local_number") or ""))
+        safe_floor = html.escape(str(s.get("floor_level") or ""))
+        safe_cat = html.escape(str(s.get("cat_name") or ""))
+        safe_wa = html.escape(str(s.get("whatsapp") or ""))
+        safe_desc = html.escape(str(s.get("description") or ""))
+        logo_url = (s.get("logo_url") or "").strip()
+
+        thumb_html = (
+            f'<img src="{html.escape(logo_url)}" class="w-9 h-9 rounded-lg object-cover border shrink-0" alt="{safe_name}">'
+            if logo_url
+            else '<div class="w-9 h-9 rounded-lg bg-slate-100 border flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid fa-store text-xs"></i></div>'
+        )
+
+        status_badge = (
+            "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap'>Activa</span>"
+            if s.get("is_active")
+            else "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap'>Inactiva</span>"
+        )
+
+        rows_html.append(
+            f"""
+            <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/70">
+                <td class="p-3">
+                    <div class="flex items-center gap-2.5">
+                        {thumb_html}
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 truncate">{safe_name}</div>
+                            <div class="text-[10px] text-slate-500">Local {safe_local} | {safe_floor}</div>
+                            {f'<div class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{safe_desc}</div>' if safe_desc else ''}
+                        </div>
+                    </div>
+                </td>
+                <td class="p-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap">{safe_cat}</span></td>
+                <td class="p-3 text-slate-600 whitespace-nowrap">{safe_wa}</td>
+                <td class="p-3">{status_badge}</td>
+                <td class="p-3 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="openEditStoreModal({sid})" title="Editar tienda"
+                            class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition inline-flex items-center justify-center">
+                            <i class="fa-solid fa-pencil text-[11px]"></i>
+                        </button>
+                        <form action="/admin/stores/toggle/{sid}" method="POST" class="inline">
+                            <button type="submit" title="Cambiar estado"
+                                class="text-slate-500 hover:text-amber-700 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition">
+                                Estado
+                            </button>
+                        </form>
+                        <form action="/admin/stores/delete/{sid}" method="POST" class="inline" onsubmit="return confirm('¿Eliminar esta tienda y sus archivos multimedia?');">
+                            <button type="submit" title="Eliminar tienda"
+                                class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition inline-flex items-center justify-center">
+                                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            """
+        )
+
+    stores_json = json.dumps(payload_list, ensure_ascii=False).replace("</", "<\\/")
+
+    edit_media_fields_html = "\n".join(
         [
             f"""
-        <tr class="border-b border-slate-100 text-xs">
-            <td class="p-3">
-                <div class="flex items-center gap-2">
-                    {f'<img src="{s["logo_url"]}" class="w-9 h-9 rounded-lg object-cover border" alt="Logo">' if s.get("logo_url") else '<div class="w-9 h-9 rounded-lg bg-slate-100 border"></div>'}
-                    <div>
-                        <div class="font-bold text-slate-900">{s['name']}</div>
-                        <div class="text-[10px] text-slate-500">Local {s['local_number']} | {s['floor_level']}</div>
-                    </div>
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-bold text-slate-800">{MEDIA_LABELS[k]}</label>
+                    <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold cursor-pointer">
+                        <input type="checkbox" id="edit_remove_{k}" name="remove_{k}" value="1"> Quitar actual
+                    </label>
                 </div>
-            </td>
-            <td class="p-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold">{s['cat_name'] or ''}</span></td>
-            <td class="p-3 text-slate-600">{s['whatsapp'] or ''}</td>
-            <td class="p-3">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold {'bg-emerald-100 text-emerald-800' if s['is_active'] else 'bg-rose-100 text-rose-800'}">
-                    {'Activa' if s['is_active'] else 'Inactiva'}
-                </span>
-            </td>
-            <td class="p-3 text-right">
-                <form action="/admin/stores/toggle/{s['id']}" method="POST" class="inline">
-                    <button type="submit" class="text-slate-400 hover:text-amber-600 text-xs px-2 py-1 rounded transition">Cambiar Estado</button>
-                </form>
-            </td>
-        </tr>
-    """
-            for s in stores
+                <p id="edit_current_{k}" class="text-[11px] text-slate-500 truncate"></p>
+                <input type="file" name="{k}" accept="{'video/*' if k == 'video_file' else 'image/*'}"
+                    class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                <input type="text" id="edit_caption_{k}" name="{k}_caption" placeholder="Título o descripción de {MEDIA_LABELS[k].lower()}..."
+                    class="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            """
+            for k in MEDIA_KEYS
         ]
     )
 
@@ -182,8 +536,8 @@ def render_tiendas_tab():
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <h2 class="text-base font-bold text-slate-900 mb-1">Registrar Tienda (Multimedia)</h2>
-            <p class="text-xs text-slate-500 mb-4">Logo principal, galería de 5 fotos y video.</p>
-            
+            <p class="text-xs text-slate-500 mb-4">Descripción del local, galería, video y título/descripción por medio.</p>
+
             <form action="/admin/stores/save" method="POST" enctype="multipart/form-data" class="space-y-3">
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -215,43 +569,25 @@ def render_tiendas_tab():
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp</label>
-                    <input type="text" name="whatsapp" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descripción del Local</label>
+                    <textarea name="description" rows="2" placeholder="Productos, servicios y especialidad del local..."
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-amber-500"></textarea>
                 </div>
-                
-                <hr class="border-slate-100 my-2">
-                
-                <div>
-                    <label class="block text-xs font-bold text-amber-700 mb-1">Foto Principal</label>
-                    <input type="file" name="main_photo" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
-                </div>
-                
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-600">Foto Adicional 1</label>
-                        <input type="file" name="photo_1" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px]">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp</label>
+                        <input type="text" name="whatsapp" placeholder="5939..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-slate-600">Foto Adicional 2</label>
-                        <input type="file" name="photo_2" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px]">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Horario</label>
+                        <input type="text" name="hours" value="Lun-Sáb 09:00-20:00 | Dom 10:00-18:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
                     </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600">Foto Adicional 3</label>
-                        <input type="file" name="photo_3" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px]">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold text-slate-600">Foto Adicional 4</label>
-                        <input type="file" name="photo_4" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px]">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-[10px] font-bold text-slate-600">Foto Adicional 5</label>
-                    <input type="file" name="photo_5" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px]">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-amber-800 mb-1">Video Institucional</label>
-                    <input type="file" name="video_file" accept="video/*" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+                <hr class="border-slate-100 my-2">
+
+                <div class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    {_render_create_media_inputs()}
                 </div>
 
                 <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-3 rounded-xl transition shadow-md">
@@ -262,7 +598,7 @@ def render_tiendas_tab():
 
         <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <h2 class="text-base font-bold text-slate-900 mb-1">Directorio de Locales</h2>
-            <p class="text-xs text-slate-500 mb-4">Listado con previsualización del logo principal.</p>
+            <p class="text-xs text-slate-500 mb-4">Edita o elimina locales directamente desde las acciones.</p>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -271,14 +607,148 @@ def render_tiendas_tab():
                             <th class="p-3">Categoría</th>
                             <th class="p-3">WhatsApp</th>
                             <th class="p-3">Estado</th>
-                            <th class="p-3 text-right">Acción</th>
+                            <th class="p-3 text-right">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {rows}
+                        {''.join(rows_html)}
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
+
+    <div id="editStoreModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Editar Local</h3>
+                    <p class="text-xs text-slate-500">Actualiza datos, descripción del local y títulos/descripciones de cada medio.</p>
+                </div>
+                <button type="button" onclick="closeEditStoreModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="editStoreForm" method="POST" enctype="multipart/form-data" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">ID (Slug)</label>
+                        <input type="text" id="edit_store_id" name="store_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nº Local</label>
+                        <input type="text" id="edit_local_number" name="local_number" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Comercial</label>
+                        <input type="text" id="edit_name" name="name" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nivel</label>
+                        <select id="edit_floor_level" name="floor_level" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                            {floor_options}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
+                        <select id="edit_category_id" name="category_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                            <option value="">-- Seleccionar --</option>
+                            {cat_options}
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Descripción del Local</label>
+                    <textarea id="edit_description" name="description" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp</label>
+                        <input type="text" id="edit_whatsapp" name="whatsapp" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Horario</label>
+                        <input type="text" id="edit_hours" name="hours" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none">
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    {edit_media_fields_html}
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEditStoreModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_STORES_DATA = {stores_json};
+        const STORE_MEDIA_URL_MAP = {{
+            main_photo: "logo_url",
+            photo_1: "photo_1",
+            photo_2: "photo_2",
+            photo_3: "photo_3",
+            photo_4: "photo_4",
+            photo_5: "photo_5",
+            video_file: "video_url"
+        }};
+
+        function openEditStoreModal(storeId) {{
+            const store = ADMIN_STORES_DATA.find(item => Number(item.id) === Number(storeId));
+            if (!store) return;
+
+            const modal = document.getElementById("editStoreModal");
+            const form = document.getElementById("editStoreForm");
+            form.action = `/admin/stores/update/${{store.id}}`;
+
+            document.getElementById("edit_store_id").value = store.store_id || "";
+            document.getElementById("edit_local_number").value = store.local_number || "";
+            document.getElementById("edit_name").value = store.name || "";
+            document.getElementById("edit_floor_level").value = store.floor_level || "";
+            document.getElementById("edit_category_id").value = store.category_id ? String(store.category_id) : "";
+            document.getElementById("edit_description").value = store.description || "";
+            document.getElementById("edit_whatsapp").value = store.whatsapp || "";
+            document.getElementById("edit_hours").value = store.hours || "Lun-Sáb 09:00-20:00 | Dom 10:00-18:00";
+
+            Object.keys(STORE_MEDIA_URL_MAP).forEach(mediaKey => {{
+                const urlField = STORE_MEDIA_URL_MAP[mediaKey];
+                const currentUrl = store[urlField] || "";
+                const curEl = document.getElementById(`edit_current_${{mediaKey}}`);
+                const capEl = document.getElementById(`edit_caption_${{mediaKey}}`);
+                const remEl = document.getElementById(`edit_remove_${{mediaKey}}`);
+
+                if (curEl) {{
+                    curEl.textContent = currentUrl ? `Actual: ${{currentUrl}}` : "Sin archivo cargado actualmente";
+                }}
+                if (capEl) {{
+                    capEl.value = (store.captions && store.captions[mediaKey]) ? store.captions[mediaKey] : "";
+                }}
+                if (remEl) {{
+                    remEl.checked = false;
+                }}
+            }});
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }}
+
+        function closeEditStoreModal() {{
+            const modal = document.getElementById("editStoreModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }}
+    </script>
     """
