@@ -307,6 +307,22 @@ async def setup_superadmin(
     return response
 
 
+def _nav_link_html(tab: str, current_tab: str, icon: str, label: str) -> str:
+    active = tab == current_tab
+    cls = (
+        "bg-amber-600 text-white shadow-sm"
+        if active
+        else "text-slate-400 hover:bg-slate-800 hover:text-white"
+    )
+    return (
+        f'<a href="/admin?tab={tab}" title="{label}" data-nav-link="true" '
+        f'class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {cls}">'
+        f'<i class="fa-solid {icon} w-5 text-center shrink-0"></i>'
+        f'<span class="sidebar-label truncate">{label}</span>'
+        f"</a>"
+    )
+
+
 @router.get("", response_class=HTMLResponse)
 async def panel_admin(request: Request, tab: str = "resumen", error: str = None, success: str = None):
     if _users_count() == 0:
@@ -711,6 +727,20 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     </div>
     """
 
+    nav_items_html = "".join(
+        [
+            _nav_link_html("resumen", tab, "fa-chart-pie", "Resumen General"),
+            _nav_link_html("inicio", tab, "fa-house", "Mantenimiento Inicio"),
+            _nav_link_html("banners", tab, "fa-images", "Banners y Secciones"),
+            _nav_link_html("tiendas", tab, "fa-store", "Gestión de Tiendas"),
+            _nav_link_html("categorias", tab, "fa-layer-group", "Categorías"),
+            _nav_link_html("mapa", tab, "fa-map-location-dot", "Mapa Interactivo"),
+            _nav_link_html("promociones", tab, "fa-tags", "Promociones & Ofertas"),
+            _nav_link_html("auditorio", tab, "fa-calendar-check", "Auditorio & Ocupación"),
+            _nav_link_html("footer", tab, "fa-shoe-prints", "Pie de Página & Contacto"),
+        ]
+    )
+
     return HTMLResponse(
         content=f"""
     <!DOCTYPE html>
@@ -720,54 +750,70 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
         <title>Panel de Administración</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+            #adminSidebar.is-collapsed {{
+                width: 5rem;
+            }}
+            #adminSidebar.is-collapsed .sidebar-label,
+            #adminSidebar.is-collapsed .sidebar-brand-text {{
+                display: none;
+            }}
+            #adminSidebar.is-collapsed .sidebar-brand-row {{
+                justify-content: center;
+            }}
+            #adminSidebar.is-collapsed [data-nav-link="true"] {{
+                justify-content: center;
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+            }}
+            #adminSidebar.is-collapsed .sidebar-footer-links {{
+                flex-direction: column;
+                align-items: center;
+                gap: 0.75rem;
+            }}
+            #adminSidebar.is-collapsed #toggleSidebarBtn i {{
+                transform: rotate(180deg);
+            }}
+            #toggleSidebarBtn i {{
+                transition: transform 0.2s ease;
+            }}
+        </style>
     </head>
     <body class="bg-slate-100 min-h-screen flex text-slate-800 font-sans">
 
-        <aside class="w-64 bg-slate-900 text-white min-h-screen p-6 flex flex-col justify-between">
+        <aside id="adminSidebar" class="w-64 shrink-0 bg-slate-900 text-white min-h-screen p-4 flex flex-col justify-between transition-all duration-200 select-none">
             <div>
-                <div class="flex items-center space-x-3 mb-8">
-                    <div class="w-9 h-9 bg-amber-600 font-black text-xl rounded-xl flex items-center justify-center">A</div>
-                    <span class="font-extrabold text-lg tracking-tight">Panel Admin</span>
+                <div class="sidebar-brand-row flex items-center justify-between gap-2 mb-6 px-1">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 bg-amber-600 font-black text-xl rounded-xl flex items-center justify-center shrink-0">A</div>
+                        <span class="sidebar-brand-text font-extrabold text-lg tracking-tight truncate">Panel Admin</span>
+                    </div>
+                    <button type="button" id="toggleSidebarBtn" onclick="toggleSidebar()" title="Contraer o expandir menú"
+                        class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center shrink-0 transition">
+                        <i class="fa-solid fa-angles-left text-xs"></i>
+                    </button>
                 </div>
 
-                <nav class="space-y-2 text-xs font-semibold">
-                    <a href="/admin?tab=resumen" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='resumen' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-chart-pie w-5"></i> <span>Resumen General</span>
-                    </a>
-                    <a href="/admin?tab=inicio" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='inicio' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-house w-5"></i> <span>Mantenimiento Inicio</span>
-                    </a>
-                    <a href="/admin?tab=banners" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='banners' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-images w-5"></i> <span>Banners y Secciones</span>
-                    </a>
-                    <a href="/admin?tab=tiendas" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='tiendas' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-store w-5"></i> <span>Gestión de Tiendas</span>
-                    </a>
-                    <a href="/admin?tab=categorias" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='categorias' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-layer-group w-5"></i> <span>Categorías</span>
-                    </a>
-                    <a href="/admin?tab=mapa" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='mapa' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-map-location-dot w-5"></i> <span>Mapa Interactivo</span>
-                    </a>
-                    <a href="/admin?tab=promociones" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='promociones' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-tags w-5"></i> <span>Promociones & Ofertas</span>
-                    </a>
-                    <a href="/admin?tab=auditorio" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='auditorio' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-calendar-check w-5"></i> <span>Auditorio & Ocupación</span>
-                    </a>
-                    <a href="/admin?tab=footer" class="flex items-center space-x-3 p-3 rounded-xl {'bg-amber-600 text-white' if tab=='footer' else 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
-                        <i class="fa-solid fa-shoe-prints w-5"></i> <span>Pie de Página & Contacto</span>
-                    </a>
+                <nav class="space-y-1.5 text-xs font-semibold">
+                    {nav_items_html}
                 </nav>
             </div>
 
-            <div class="pt-6 border-t border-slate-800 flex justify-between items-center text-xs">
-                <a href="/" target="_blank" class="text-slate-400 hover:text-white"><i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Web</a>
-                <a href="/admin/logout" class="text-rose-400 hover:text-rose-300 font-bold"><i class="fa-solid fa-power-off"></i> Salir</a>
+            <div class="pt-4 border-t border-slate-800">
+                <div class="sidebar-footer-links flex justify-between items-center text-xs px-1">
+                    <a href="/" target="_blank" title="Ver Web" class="text-slate-400 hover:text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span class="sidebar-label">Ver Web</span>
+                    </a>
+                    <a href="/admin/logout" title="Salir" class="text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-power-off"></i>
+                        <span class="sidebar-label">Salir</span>
+                    </a>
+                </div>
             </div>
         </aside>
 
-        <main class="flex-1 p-8">
+        <main class="flex-1 min-w-0 p-6 lg:p-8">
             <div class="flex justify-between items-center mb-6">
                 <div>
                     <h1 class="text-2xl font-black text-slate-900 uppercase">{tab}</h1>
@@ -789,6 +835,34 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
 
             {'<div class="grid grid-cols-3 gap-6"><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Locales</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(stores)) + '</p></div><div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200"><h3 class="text-xs font-bold uppercase text-slate-400">Categorías</h3><p class="text-3xl font-black text-slate-900 mt-2">' + str(len(categories)) + '</p></div></div>' if tab=='resumen' else ''}
         </main>
+
+        <script>
+            const SIDEBAR_STORAGE_KEY = "dicentro_admin_sidebar_collapsed";
+
+            function applySidebarState(collapsed) {{
+                const sidebar = document.getElementById("adminSidebar");
+                if (!sidebar) return;
+                sidebar.classList.toggle("is-collapsed", Boolean(collapsed));
+            }}
+
+            function toggleSidebar() {{
+                const sidebar = document.getElementById("adminSidebar");
+                const nextState = !(sidebar && sidebar.classList.contains("is-collapsed"));
+                applySidebarState(nextState);
+                try {{
+                    localStorage.setItem(SIDEBAR_STORAGE_KEY, nextState ? "1" : "0");
+                }} catch (e) {{}}
+            }}
+
+            document.addEventListener("DOMContentLoaded", () => {{
+                try {{
+                    const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+                    if (saved === "1") {{
+                        applySidebarState(true);
+                    }}
+                }} catch (e) {{}}
+            }});
+        </script>
     </body>
     </html>
     """
