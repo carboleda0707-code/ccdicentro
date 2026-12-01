@@ -9,6 +9,7 @@ from modules.hero_config import get_hero_layout_config
 from admin_panel import router as admin_router
 from modules.gestor_categoria import router as cat_router
 from modules.gestor_tienda import router as store_router
+from footer_dicentro import render_footer_dicentro, footer_html_response
 
 load_dotenv()
 
@@ -73,14 +74,46 @@ async def leer_raiz(request: Request):
     except Exception as exc:
         print(f"Advertencia cargando hero_layout en /: {exc}")
         hero_cfg = {}
+
+    try:
+        footer_html = render_footer_dicentro()
+    except Exception as exc:
+        print(f"Advertencia cargando footer en /: {exc}")
+        footer_html = ""
+
     return templates.TemplateResponse(
         request,
         "index.html",
         {
             "title": app_title,
             "hero_config": hero_cfg,
+            "footer_html": footer_html,
         },
     )
+
+
+@app.get("/api/web/footer/html", response_class=HTMLResponse)
+async def api_footer_html():
+    return await footer_html_response()
+
+
+@app.get("/api/web/footer")
+async def api_footer_data():
+    conn = get_db_connection()
+    if not conn:
+        return await footer_html_response()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT key, value FROM site_config;")
+            rows = cur.fetchall()
+            cfg = {r["key"]: r["value"] for r in rows} if rows else {}
+        if not cfg:
+            return await footer_html_response()
+        return cfg
+    except Exception:
+        return await footer_html_response()
+    finally:
+        conn.close()
 
 
 @app.get("/api/web/hero-layout")
