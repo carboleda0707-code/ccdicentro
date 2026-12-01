@@ -181,7 +181,7 @@
             </div>
         </section>
 
-        <!-- Sección Auditorio: Debajo del listado/filtro de locales y arriba del mapa; calendario plegado hasta que el cliente lo despliegue -->
+        <!-- Sección Auditorio: Ubicada encima de la sección de mapa; calendario plegado hasta que el cliente lo despliegue -->
         <section id="auditorio" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-2xs">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -270,19 +270,19 @@
                 </div>
             </div>
         </section>
-
-        <footer id="contacto" class="bg-brand-navy text-slate-300 py-10 border-t border-slate-800 w-full">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-                <div>
-                    <span class="font-extrabold text-white">Centro Comercial Dicentro</span> — Av. Juan Tanca Marengo, Guayaquil
-                </div>
-                <div class="flex items-center gap-4">
-                    <a href="tel:042680000" class="hover:text-brand-gold transition"><i class="fa-solid fa-phone mr-1"></i> (04) 268-0000</a>
-                    <a href="/admin" class="hover:text-brand-gold transition">Panel Admin</a>
-                </div>
-            </div>
-        </footer>
     </main>
+
+    <footer id="contacto" class="bg-brand-navy text-slate-300 py-10 border-t border-slate-800 w-full">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div>
+                <span class="font-extrabold text-white">Centro Comercial Dicentro</span> — Av. Juan Tanca Marengo, Guayaquil
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="tel:042680000" class="hover:text-brand-gold transition"><i class="fa-solid fa-phone mr-1"></i> (04) 268-0000</a>
+                <a href="/admin" class="hover:text-brand-gold transition">Panel Admin</a>
+            </div>
+        </div>
+    </footer>
 
     <!-- Modal de Detalle de Tienda: Miniaturas Izquierda | Visor Central Acotado | Info Arriba + Descripción de Foto Abajo -->
     <div id="storeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeStoreDetailModal();">
@@ -365,7 +365,7 @@
             transition_ms: 4500,
             fade_ms: 600,
             sections: {
-                order: ['inicio', 'directorio', 'auditorio', 'mapa', 'contacto'],
+                order: ['inicio', 'directorio', 'auditorio', 'mapa'],
                 show_hero: true,
                 show_directory: true,
                 show_auditorio: true,
@@ -527,6 +527,27 @@
             scheduleNext();
         }
 
+        function resolverOrdenSecciones(rawOrder) {
+            const validSections = ['inicio', 'directorio', 'auditorio', 'mapa'];
+            const list = Array.isArray(rawOrder)
+                ? rawOrder.filter(id => validSections.includes(id))
+                : [];
+            validSections.forEach((sec) => {
+                if (!list.includes(sec)) list.push(sec);
+            });
+
+            // Garantiza que 'auditorio' quede siempre justo antes de 'mapa'
+            const audIdx = list.indexOf('auditorio');
+            if (audIdx !== -1) list.splice(audIdx, 1);
+            const mapIdx = list.indexOf('mapa');
+            if (mapIdx !== -1) {
+                list.splice(mapIdx, 0, 'auditorio');
+            } else {
+                list.push('auditorio');
+            }
+            return list;
+        }
+
         async function cargarHeroSliders() {
             let cfg = DEFAULT_HERO_CFG;
             try {
@@ -568,10 +589,11 @@
                 if (audEl) audEl.style.display = cfg.sections.show_auditorio !== false ? '' : 'none';
                 if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
 
-                if (mainEl && Array.isArray(cfg.sections.order)) {
-                    cfg.sections.order.forEach((sectionId) => {
+                if (mainEl) {
+                    const orderedSections = resolverOrdenSecciones(cfg.sections.order);
+                    orderedSections.forEach((sectionId) => {
                         const node = document.getElementById(sectionId);
-                        if (node) mainEl.appendChild(node);
+                        if (node && node.tagName === 'SECTION') mainEl.appendChild(node);
                     });
                 }
             }
