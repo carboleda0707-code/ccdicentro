@@ -571,8 +571,8 @@ def render_tiendas_tab():
                     <select id="admin-type-filter" onchange="filterAdminDirectory()"
                         class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
                         <option value="all" selected>Todos (A - Z)</option>
-                        <option value="stores">Tiendas / Locales</option>
-                        <option value="offices">Oficinas</option>
+                        <option value="store">Tiendas / Locales</option>
+                        <option value="office">Oficinas</option>
                     </select>
                     <input type="text" id="admin-directory-search" oninput="filterAdminDirectory()" placeholder="Buscar nombre o local..."
                         class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 sm:w-44">
