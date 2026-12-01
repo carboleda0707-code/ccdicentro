@@ -97,6 +97,7 @@ def _es_oficina_admin(row: dict) -> bool:
         or sid_slug.startswith("oficina-")
     )
 
+
 @router.post("/save")
 async def save_store(
     request: Request,
@@ -398,7 +399,11 @@ def _render_create_media_inputs() -> str:
         label = MEDIA_LABELS[key]
         accept = "video/*" if key == "video_file" else "image/*"
         is_main = key == "main_photo"
-        label_cls = "block text-xs font-bold text-amber-800 mb-1" if is_main or key == "video_file" else "block text-[11px] font-bold text-slate-700 mb-1"
+        label_cls = (
+            "block text-xs font-bold text-amber-800 mb-1"
+            if is_main or key == "video_file"
+            else "block text-[11px] font-bold text-slate-700 mb-1"
+        )
         blocks.append(
             f"""
             <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
@@ -439,25 +444,25 @@ def render_tiendas_tab():
     floor_options = "".join([f'<option value="{html.escape(lvl)}">{html.escape(lvl)}</option>' for lvl in floor_levels])
 
     payload_list = []
-    rows_html = []
-
     for s in stores:
         sid = int(s["id"])
         scaps = captions_by_store.get(sid, {})
         is_office = _es_oficina_admin(s)
-        entry_kind = "office" if is_office else "store"
-
         payload_list.append(
             {
                 "id": sid,
+                "kind": "office" if is_office else "store",
                 "store_id": s.get("store_id") or "",
                 "name": s.get("name") or "",
                 "local_number": s.get("local_number") or "",
                 "floor_level": s.get("floor_level") or "",
                 "category_id": s.get("category_id"),
+                "cat_name": s.get("cat_name") or "",
+                "cat_slug": s.get("cat_slug") or "",
                 "description": s.get("description") or "",
                 "hours": s.get("hours") or "Lun-Sáb 09:00-20:00 | Dom 10:00-18:00",
                 "whatsapp": s.get("whatsapp") or "",
+                "is_active": bool(s.get("is_active")),
                 "logo_url": s.get("logo_url") or "",
                 "photo_1": s.get("photo_1") or "",
                 "photo_2": s.get("photo_2") or "",
@@ -467,71 +472,6 @@ def render_tiendas_tab():
                 "video_url": s.get("video_url") or "",
                 "captions": {k: scaps.get(k, "") for k in MEDIA_KEYS},
             }
-        )
-
-        safe_name = html.escape(str(s.get("name") or ""))
-        safe_local = html.escape(str(s.get("local_number") or ""))
-        safe_floor = html.escape(str(s.get("floor_level") or ""))
-        safe_cat = html.escape(str(s.get("cat_name") or ""))
-        safe_wa = html.escape(str(s.get("whatsapp") or "—"))
-        safe_desc = html.escape(str(s.get("description") or ""))
-        logo_url = (s.get("logo_url") or "").strip()
-
-        placeholder_icon = "fa-building" if is_office else "fa-store"
-        thumb_html = (
-            f'<img src="{html.escape(logo_url)}" class="w-9 h-9 rounded-lg object-cover border shrink-0" alt="{safe_name}">'
-            if logo_url
-            else f'<div class="w-9 h-9 rounded-lg bg-slate-100 border flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid {placeholder_icon} text-xs"></i></div>'
-        )
-
-        status_badge = (
-            "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap'>Activa</span>"
-            if s.get("is_active")
-            else "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap'>Inactiva</span>"
-        )
-
-        search_blob = html.escape(
-            f"{s.get('name') or ''} {s.get('local_number') or ''} {s.get('cat_name') or ''} {s.get('whatsapp') or ''}".lower()
-        )
-
-        rows_html.append(
-            f"""
-            <tr data-kind="{entry_kind}" data-search="{search_blob}" class="admin-directory-row border-b border-slate-100 text-xs hover:bg-slate-50/70">
-                <td class="p-3">
-                    <div class="flex items-center gap-2.5">
-                        {thumb_html}
-                        <div class="min-w-0">
-                            <div class="font-bold text-slate-900 truncate">{safe_name}</div>
-                            <div class="text-[10px] text-slate-500">Local {safe_local} | {safe_floor}</div>
-                            {f'<div class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{safe_desc}</div>' if safe_desc else ''}
-                        </div>
-                    </div>
-                </td>
-                <td class="p-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap">{safe_cat}</span></td>
-                <td class="p-3 w-28 max-w-[7rem] text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis" title="{safe_wa}">{safe_wa}</td>
-                <td class="p-3 whitespace-nowrap">{status_badge}</td>
-                <td class="p-3 text-right whitespace-nowrap">
-                    <div class="inline-flex items-center justify-end gap-1.5">
-                        <button type="button" onclick="openEditStoreModal({sid})" title="Editar tienda"
-                            class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition inline-flex items-center justify-center">
-                            <i class="fa-solid fa-pencil text-[11px]"></i>
-                        </button>
-                        <form action="/admin/stores/toggle/{sid}" method="POST" class="inline">
-                            <button type="submit" title="Cambiar estado"
-                                class="text-slate-500 hover:text-amber-700 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition">
-                                Estado
-                            </button>
-                        </form>
-                        <form action="/admin/stores/delete/{sid}" method="POST" class="inline" onsubmit="return confirm('¿Eliminar esta tienda y sus archivos multimedia?');">
-                            <button type="submit" title="Eliminar tienda"
-                                class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition inline-flex items-center justify-center">
-                                <i class="fa-solid fa-trash-can text-[11px]"></i>
-                            </button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
-            """
         )
 
     stores_json = json.dumps(payload_list, ensure_ascii=False).replace("</", "<\\/")
@@ -650,9 +590,7 @@ def render_tiendas_tab():
                             <th class="p-3 text-right">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody id="admin-directory-tbody">
-                        {''.join(rows_html)}
-                    </tbody>
+                    <tbody id="admin-directory-tbody"></tbody>
                 </table>
                 <div id="admin-directory-empty" class="hidden text-center py-8 text-xs text-slate-400">
                     No hay registros que coincidan con el filtro actual.
@@ -749,32 +687,117 @@ def render_tiendas_tab():
             video_file: "video_url"
         }};
 
+        function escapeAdminHtml(val) {{
+            return String(val ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }}
+
+        function renderAdminDirectoryRows(items) {{
+            const tbody = document.getElementById("admin-directory-tbody");
+            const emptyEl = document.getElementById("admin-directory-empty");
+            if (!tbody) return;
+
+            if (!Array.isArray(items) || items.length === 0) {{
+                tbody.innerHTML = "";
+                if (emptyEl) emptyEl.classList.remove("hidden");
+                return;
+            }}
+
+            if (emptyEl) emptyEl.classList.add("hidden");
+
+            const sorted = [...items].sort((a, b) => {{
+                const nA = String(a.name || "").trim();
+                const nB = String(b.name || "").trim();
+                const cmp = nA.localeCompare(nB, "es", {{ sensitivity: "base" }});
+                return cmp !== 0 ? cmp : Number(a.id || 0) - Number(b.id || 0);
+            }});
+
+            tbody.innerHTML = sorted.map(s => {{
+                const sid = Number(s.id);
+                const isOffice = s.kind === "office";
+                const safeName = escapeAdminHtml(s.name || "");
+                const safeLocal = escapeAdminHtml(s.local_number || "");
+                const safeFloor = escapeAdminHtml(s.floor_level || "");
+                const safeCat = escapeAdminHtml(s.cat_name || "");
+                const safeWa = escapeAdminHtml(s.whatsapp || "—");
+                const safeDesc = escapeAdminHtml(s.description || "");
+                const logoUrl = String(s.logo_url || "").trim();
+                const iconCls = isOffice ? "fa-building" : "fa-store";
+
+                const thumbHtml = logoUrl
+                    ? `<img src="${{escapeAdminHtml(logoUrl)}}" class="w-9 h-9 rounded-lg object-cover border shrink-0" alt="${{safeName}}">`
+                    : `<div class="w-9 h-9 rounded-lg bg-slate-100 border flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid ${{iconCls}} text-xs"></i></div>`;
+
+                const statusBadge = s.is_active
+                    ? "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap'>Activa</span>"
+                    : "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap'>Inactiva</span>";
+
+                const descHtml = safeDesc
+                    ? `<div class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">${{safeDesc}}</div>`
+                    : "";
+
+                return `
+                    <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/70">
+                        <td class="p-3">
+                            <div class="flex items-center gap-2.5">
+                                ${{thumbHtml}}
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-900 truncate">${{safeName}}</div>
+                                    <div class="text-[10px] text-slate-500">Local ${{safeLocal}} | ${{safeFloor}}</div>
+                                    ${{descHtml}}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap">${{safeCat}}</span></td>
+                        <td class="p-3 w-28 max-w-[7rem] text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis" title="${{safeWa}}">${{safeWa}}</td>
+                        <td class="p-3 whitespace-nowrap">${{statusBadge}}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <button type="button" onclick="openEditStoreModal(${{sid}})" title="Editar tienda"
+                                    class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
+                                    <i class="fa-solid fa-pencil text-[11px]"></i>
+                                </button>
+                                <form action="/admin/stores/toggle/${{sid}}" method="POST" class="inline">
+                                    <button type="submit" title="Cambiar estado"
+                                        class="text-slate-500 hover:text-amber-700 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+                                        Estado
+                                    </button>
+                                </form>
+                                <form action="/admin/stores/delete/${{sid}}" method="POST" class="inline" onsubmit="return confirm('¿Eliminar esta tienda y sus archivos multimedia?');">
+                                    <button type="submit" title="Eliminar tienda"
+                                        class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
+                                        <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }}).join("");
+        }}
+
         function filterAdminDirectory() {{
             const typeSel = document.getElementById("admin-type-filter");
             const searchInp = document.getElementById("admin-directory-search");
-            const emptyEl = document.getElementById("admin-directory-empty");
-            const selectedKind = typeSel ? typeSel.value : "stores";
+            const selectedKind = typeSel ? typeSel.value : "all";
             const query = (searchInp ? searchInp.value : "").toLowerCase().trim();
 
-            let visibleCount = 0;
-            document.querySelectorAll(".admin-directory-row").forEach(row => {{
-                const rowKind = row.getAttribute("data-kind") || "store";
-                const rowText = row.getAttribute("data-search") || "";
-                const kindMatch = selectedKind === "all" || rowKind === selectedKind;
-                const textMatch = !query || rowText.includes(query);
-                const show = kindMatch && textMatch;
-                row.classList.toggle("hidden", !show);
-                if (show) visibleCount += 1;
+            const filtered = ADMIN_STORES_DATA.filter(s => {{
+                const kindMatch = selectedKind === "all" || s.kind === selectedKind;
+                if (!kindMatch) return false;
+                if (!query) return true;
+                const haystack = `${{s.name || ""}} ${{s.local_number || ""}} ${{s.cat_name || ""}} ${{s.whatsapp || ""}}`.toLowerCase();
+                return haystack.includes(query);
             }});
 
-            if (emptyEl) {{
-                emptyEl.classList.toggle("hidden", visibleCount > 0);
-            }}
+            renderAdminDirectoryRows(filtered);
         }}
 
-        document.addEventListener("DOMContentLoaded", () => {{
-            filterAdminDirectory();
-        }});
+        filterAdminDirectory();
 
         function openEditStoreModal(storeId) {{
             const store = ADMIN_STORES_DATA.find(item => Number(item.id) === Number(storeId));
