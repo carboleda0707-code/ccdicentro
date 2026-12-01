@@ -1,6 +1,9 @@
+import json
 import os
+from pathlib import Path
+from typing import Any, Dict, List
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from dotenv import load_dotenv
@@ -67,6 +70,14 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 templates = Jinja2Templates(directory=templates_dir)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    ico_path = Path(static_dir) / "favicon.ico"
+    if ico_path.is_file():
+        return Response(content=ico_path.read_bytes(), media_type="image/x-icon")
+    return Response(status_code=204)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def leer_raiz(request: Request):
     try:
@@ -112,6 +123,60 @@ async def api_footer_data():
         return cfg
     except Exception:
         return await footer_html_response()
+    finally:
+        conn.close()
+
+
+@app.get("/api/web/auditorio")
+async def api_obtener_auditorio():
+    conn = get_db_connection()
+    if not conn:
+        return {}
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT key, value FROM site_config WHERE key LIKE 'auditorio_%';")
+            rows = cur.fetchall() or []
+            if not rows:
+                return {}
+            data: Dict[str, Any] = {}
+            for r in rows:
+                k = str(r["key"]).removeprefix("auditorio_").strip()
+                raw_val = "" if r["value"] is None else str(r["value"]).strip()
+                if raw_val.startswith(("{", "[")):
+                    try:
+                        data[k] = json.loads(raw_val)
+                        continue
+                    except Exception:
+                        pass
+                data[k] = raw_val
+            return data
+    except Exception:
+        return {}
+    finally:
+        conn.close()
+
+
+@app.get("/api/web/auditorio/reservas")
+async def api_obtener_reservas_auditorio():
+    conn = get_db_connection()
+    if not conn:
+        return []
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, title, organizer AS promoter, description, start_date, end_date,
+                       start_time AS schedule, location AS space, image_url AS poster_url
+                FROM events
+                WHERE is_active = TRUE
+                  AND (LOWER(COALESCE(location, '')) LIKE '%auditorio%' OR location IS NULL OR location = '')
+                ORDER BY start_date ASC;
+                """
+            )
+            rows = cur.fetchall() or []
+            return [dict(r) for r in rows]
+    except Exception:
+        return []
     finally:
         conn.close()
 
