@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Centro Comercial Dicentro | Todo para tu hogar y diseño</title>
+    <title>Centro Comercial Dicentro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=5">
+    <link rel="stylesheet" href="/static/css/style.css?v=6">
 
     <script>
         tailwind.config = {
@@ -33,74 +33,29 @@
             }
         }
     </script>
-
-    <style>
-        html, body {
-            max-width: 100%;
-            overflow-x: clip;
-        }
-        .dicentro-hero-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 1rem;
-            align-items: stretch;
-            width: 100%;
-        }
-        @media (min-width: 1024px) {
-            .dicentro-hero-grid {
-                grid-template-columns: 1.3fr 1fr;
-            }
-        }
-        .dicentro-hero-left {
-            min-height: 460px;
-            min-width: 0;
-        }
-        .dicentro-hero-right {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: repeat(2, minmax(222px, 1fr));
-            gap: 1rem;
-            min-width: 0;
-        }
-        @media (max-width: 639px) {
-            .dicentro-hero-right {
-                grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: auto;
-            }
-        }
-        .slider-frame {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition-property: opacity, transform;
-            transition-timing-function: ease-in-out;
-        }
-    </style>
 </head>
 <body class="bg-brand-lightBg font-sans text-slate-800 antialiased flex flex-col min-h-screen w-full">
 
     <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100 w-full">
-        <div class="bg-brand-navy text-white text-xs py-1.5 px-4 sm:px-8 flex justify-between items-center">
-            <div class="flex items-center space-x-4">
-                <span><i class="fa-solid fa-location-dot text-brand-gold mr-1"></i> Av. Juan Tanca Marengo, Guayaquil</span>
-                <span class="hidden md:inline"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> Lunes a Sábado: 09:00 - 20:00 | Dom: 10:00 - 18:00</span>
+        <div class="bg-brand-navy text-white text-xs py-1.5 px-4 sm:px-8 flex justify-between items-center gap-2">
+            <div class="flex items-center space-x-4 min-w-0">
+                <span id="topbar-location" class="truncate"></span>
+                <span id="topbar-hours" class="hidden md:inline truncate"></span>
             </div>
-            <div class="flex items-center space-x-3">
-                <a href="tel:042680000" class="hover:text-brand-gold transition"><i class="fa-solid fa-phone mr-1"></i> (04) 268-0000</a>
-                <a href="/admin" class="bg-brand-gold text-white font-bold px-3 py-1 rounded-md text-[11px] hover:bg-brand-goldHover transition">🔐 Panel Admin</a>
+            <div class="flex items-center space-x-3 shrink-0">
+                <a id="topbar-phone" href="#" class="hover:text-brand-gold transition hidden sm:inline"></a>
+                <a href="/admin" class="bg-brand-gold text-white font-bold px-3 py-1 rounded-md text-[11px] hover:bg-brand-goldHover transition">Panel Admin</a>
             </div>
         </div>
 
         <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
-            <a href="#" class="flex items-center space-x-3 group">
+            <a href="#inicio" class="flex items-center space-x-3 group">
                 <div class="w-10 h-10 bg-brand-gold rounded-lg flex items-center justify-center text-white font-extrabold text-2xl shadow-md group-hover:bg-brand-navy transition duration-300">
                     D
                 </div>
                 <div>
-                    <span class="text-2xl font-black text-brand-navy tracking-tight block leading-none">DICENTRO</span>
-                    <span class="text-[10px] uppercase tracking-widest text-brand-gold font-bold">Centro Comercial</span>
+                    <span id="brand-name" class="text-2xl font-black text-brand-navy tracking-tight block leading-none"></span>
+                    <span id="brand-tagline" class="text-[10px] uppercase tracking-widest text-brand-gold font-bold"></span>
                 </div>
             </a>
 
@@ -108,7 +63,7 @@
                 <a href="#inicio" class="hover:text-brand-gold transition py-1">Inicio</a>
                 <a href="#directorio" class="hover:text-brand-gold transition py-1">Tiendas</a>
                 <a href="#mapa" class="hover:text-brand-gold transition py-1">Mapa Interactivo</a>
-                <a href="#contacto" class="hover:text-brand-gold transition py-1">Contacto</a>
+                <a href="#auditorio" class="hover:text-brand-gold transition py-1">Auditorio</a>
             </div>
 
             <div class="hidden sm:flex items-center space-x-3">
@@ -128,7 +83,7 @@
                     <div class="absolute inset-0 z-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-slate-950/25"></div>
 
                     <div class="relative z-10 my-auto max-w-2xl">
-                        <span id="hero-badge" class="inline-block bg-brand-gold/90 text-white font-bold text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4"></span>
+                        <span id="hero-badge" class="inline-block bg-brand-gold/90 text-white font-bold text-xs uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4 empty:hidden"></span>
                         <h1 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight"></h1>
                         <p id="hero-subtitle" class="mt-4 text-sm sm:text-base lg:text-lg text-slate-200 max-w-xl font-light"></p>
                         <div class="mt-7 flex flex-wrap gap-3">
@@ -153,12 +108,12 @@
         <section id="directorio" class="pt-3 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
                 <div>
-                    <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo por Categoría</span>
-                    <h2 class="text-3xl font-extrabold text-brand-navy">Directorio de Tiendas</h2>
+                    <span id="directory-kicker" class="text-xs font-bold text-brand-gold uppercase tracking-widest empty:hidden"></span>
+                    <h2 id="directory-heading" class="text-3xl font-extrabold text-brand-navy"></h2>
                 </div>
                 <div class="w-full md:w-96 relative">
                     <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" id="store-search-input" placeholder="Buscar en todos los locales..."
+                    <input type="text" id="store-search-input"
                         class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-sm text-sm">
                 </div>
             </div>
@@ -171,7 +126,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-200/80">
                     <div class="flex items-center gap-2.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-brand-gold"></span>
-                        <h3 id="active-category-heading" class="text-base sm:text-lg font-extrabold text-brand-navy">Locales</h3>
+                        <h3 id="active-category-heading" class="text-base sm:text-lg font-extrabold text-brand-navy"></h3>
                     </div>
                     <span id="active-category-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full"></span>
                 </div>
@@ -183,12 +138,12 @@
         <section id="mapa" class="py-16 bg-slate-900 text-white w-full">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center max-w-2xl mx-auto mb-10">
-                    <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Ubícate en el CC</span>
-                    <h2 class="text-3xl font-extrabold mt-1">Plano Interactivo por Planta</h2>
+                    <span id="map-kicker" class="text-xs font-bold text-brand-gold uppercase tracking-widest empty:hidden"></span>
+                    <h2 id="map-heading" class="text-3xl font-extrabold mt-1"></h2>
                 </div>
                 <div class="flex justify-center space-x-4 mb-8">
-                    <button id="btn-floor-pb" onclick="switchFloor('PB')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition">Planta Baja (PB)</button>
-                    <button id="btn-floor-pa" onclick="switchFloor('PA')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">Planta Alta (PA)</button>
+                    <button type="button" id="btn-floor-pb" onclick="switchFloor('PB')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition cursor-pointer"></button>
+                    <button type="button" id="btn-floor-pa" onclick="switchFloor('PA')" class="px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"></button>
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                     <div class="lg:col-span-2 bg-slate-800/80 p-6 rounded-2xl border border-slate-700">
@@ -196,11 +151,65 @@
                     </div>
                     <div id="map-detail-card" class="bg-slate-800 rounded-2xl border border-slate-700 p-6 flex flex-col justify-between h-full min-h-[380px]">
                         <div>
-                            <span class="inline-block bg-brand-gold/20 text-brand-gold font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md mb-3" id="map-detail-code">LOCAL</span>
-                            <h3 class="text-2xl font-bold text-white mb-2" id="map-detail-name">Selecciona un local</h3>
-                            <p class="text-xs text-slate-400 mb-4" id="map-detail-cat">Haz clic en el plano.</p>
+                            <span class="inline-block bg-brand-gold/20 text-brand-gold font-bold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md mb-3 empty:hidden" id="map-detail-code"></span>
+                            <h3 class="text-2xl font-bold text-white mb-2" id="map-detail-name"></h3>
+                            <p class="text-xs text-slate-400 mb-4" id="map-detail-cat"></p>
                         </div>
-                        <button id="map-detail-action-btn" disabled class="w-full bg-slate-700 text-slate-400 py-2.5 rounded-xl text-xs font-bold">Ver Detalles</button>
+                        <button type="button" id="map-detail-action-btn" disabled class="w-full bg-slate-700 text-slate-400 py-2.5 rounded-xl text-xs font-bold"></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="auditorio" class="py-16 bg-white border-t border-slate-200/80 w-full">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+                    <div>
+                        <span id="auditorio-badge" class="text-xs font-bold text-brand-gold uppercase tracking-widest empty:hidden"></span>
+                        <h2 id="auditorio-title" class="text-3xl font-extrabold text-brand-navy mt-1"></h2>
+                        <p id="auditorio-subtitle" class="text-sm text-slate-600 mt-1 max-w-2xl"></p>
+                    </div>
+                    <div id="auditorio-specs" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 id="auditorio-cal-month-label" class="text-lg font-extrabold text-brand-navy capitalize"></h3>
+                                <div class="flex flex-wrap items-center gap-4 mt-1.5 text-xs font-semibold">
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                                        <span class="w-3 h-3 rounded-sm bg-emerald-500/20 border border-emerald-500"></span>
+                                        <span id="auditorio-label-available"></span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 text-amber-800">
+                                        <span class="w-3 h-3 rounded-sm bg-amber-500/25 border border-amber-600"></span>
+                                        <span id="auditorio-label-occupied"></span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="cambiarMesAuditorio(-1)" aria-label="Mes anterior"
+                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                                </button>
+                                <button type="button" onclick="cambiarMesAuditorio(1)" aria-label="Mes siguiente"
+                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="auditorio-weekdays" class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 uppercase mb-2"></div>
+                        <div id="auditorio-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <h3 id="auditorio-events-heading" class="text-base font-extrabold text-brand-navy"></h3>
+                            <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full"></span>
+                        </div>
+                        <div id="auditorio-events-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </div>
@@ -216,21 +225,18 @@
             </button>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch min-w-0">
-                <!-- Columna Izquierda: Miniaturas alineadas -->
                 <div id="modal-media-thumbs-col" class="lg:col-span-2 min-w-0 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:h-[460px] pb-1 lg:pb-0 pr-0.5"></div>
 
-                <!-- Columna Central: Imagen o Video Principal acotado al tamaño central -->
                 <div id="modal-center-viewer-col" class="lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2">
                     <div id="modal-main-viewer" class="w-full h-full min-w-0 min-h-0 flex items-center justify-center overflow-hidden"></div>
                 </div>
 
-                <!-- Columna Derecha: Info del Local Arriba + Descripción de la Foto Abajo -->
                 <div class="lg:col-span-4 min-w-0 min-h-0 lg:h-[460px] flex flex-col justify-between gap-4">
                     <div class="space-y-3 min-w-0 overflow-y-auto pr-1">
                         <div class="flex flex-wrap items-center gap-1.5 pr-8">
-                            <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/70 px-2.5 py-1 rounded-md"></span>
-                            <span id="modal-store-local" class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md"></span>
-                            <span id="modal-store-floor" class="text-[11px] font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200"></span>
+                            <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/70 px-2.5 py-1 rounded-md empty:hidden"></span>
+                            <span id="modal-store-local" class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md empty:hidden"></span>
+                            <span id="modal-store-floor" class="text-[11px] font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200 empty:hidden"></span>
                         </div>
 
                         <div>
@@ -239,7 +245,6 @@
                         </div>
 
                         <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5">
-                            <h4 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Información del Local</h4>
                             <p id="modal-store-description" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
                         </div>
                     </div>
@@ -247,7 +252,6 @@
                     <div class="space-y-3 pt-2 border-t border-slate-100 shrink-0">
                         <div id="modal-photo-caption-box" class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3.5">
                             <div class="flex items-center justify-between gap-2 mb-1">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Detalle de la Toma</span>
                                 <span id="modal-media-counter" class="text-[11px] font-bold text-amber-800"></span>
                             </div>
                             <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-2"></p>
@@ -256,7 +260,8 @@
                         <div class="flex items-center gap-2.5">
                             <a id="modal-store-whatsapp" href="#" target="_blank"
                                 class="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-3 rounded-xl shadow-sm transition">
-                                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                                <span>WhatsApp</span>
                             </a>
                             <button type="button" onclick="closeStoreDetailModal()"
                                 class="px-4 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer">
@@ -269,650 +274,6 @@
         </div>
     </div>
 
-    <script>
-        let STORES_DATA = [];
-        let CATEGORIES_DATA = [];
-        let currentCategory = '';
-        let currentSearchQuery = '';
-        let currentFloor = 'PB';
-        let ACTIVE_STORE_MEDIA = [];
-        let ACTIVE_MEDIA_INDEX = 0;
-
-        const DEFAULT_HERO_CFG = {
-            side_cols: 2,
-            side_rows: 2,
-            transition_ms: 4500,
-            fade_ms: 600,
-            sections: {
-                order: ['inicio', 'directorio', 'mapa'],
-                show_hero: true,
-                show_directory: true,
-                show_map: true
-            },
-            hero: {
-                badge_text: 'Centro Comercial Dicentro',
-                title: 'Todo para tu hogar, remodelación y diseño',
-                subtitle: 'Encuentra locales especializados en acabados, decoración, iluminación y más en Guayaquil.',
-                cta_primary_text: 'Explorar Tiendas',
-                cta_primary_url: '#directorio',
-                cta_secondary_text: 'Ver Plano',
-                cta_secondary_url: '#mapa',
-                media: [],
-                photos: []
-            },
-            side_banners: [
-                { id: 1, title: 'Acabados y Pisos', media: [], photos: [] },
-                { id: 2, title: 'Decoración y Hogar', media: [], photos: [] },
-                { id: 3, title: 'Iluminación', media: [], photos: [] },
-                { id: 4, title: 'Proyectos y Diseño', media: [], photos: [] }
-            ]
-        };
-
-        document.addEventListener('DOMContentLoaded', async () => {
-            await cargarHeroSliders();
-            await cargarCategoriasWeb();
-            await cargarTiendasBackend();
-            setupSearchInput();
-        });
-
-        function escapeHtml(value) {
-            return String(value ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function cleanDescription(desc, categoryName) {
-            const raw = String(desc || '').trim();
-            if (!raw || /no especificada en las fuentes/i.test(raw)) {
-                return categoryName
-                    ? `Local especializado en ${categoryName} dentro del Centro Comercial Dicentro.`
-                    : 'Local comercial en Centro Comercial Dicentro.';
-            }
-            return raw;
-        }
-
-        function focusSearch() {
-            setTimeout(() => {
-                const input = document.getElementById('store-search-input');
-                if (input) input.focus();
-            }, 250);
-        }
-
-        function normalizeMediaList(mediaList, fallbackPhotos, defaultSec = 6) {
-            if (Array.isArray(mediaList) && mediaList.length > 0) {
-                return mediaList
-                    .filter(item => item && item.url)
-                    .map(item => ({
-                        url: item.url,
-                        type: item.type || (/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(item.url) ? 'video' : 'image'),
-                        duration_sec: Number(item.duration_sec) > 0 ? Number(item.duration_sec) : defaultSec
-                    }));
-            }
-            const urls = Array.isArray(fallbackPhotos) ? fallbackPhotos.filter(Boolean) : [];
-            return urls.map(url => ({
-                url,
-                type: /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url) ? 'video' : 'image',
-                duration_sec: defaultSec
-            }));
-        }
-
-        function mountSlider(containerEl, dotsEl, mediaItems, fallbackIntervalMs, fadeMs, pauseEl) {
-            if (!containerEl) return;
-            containerEl.innerHTML = '';
-            if (dotsEl) dotsEl.innerHTML = '';
-
-            const validItems = Array.isArray(mediaItems) ? mediaItems.filter(m => m && m.url) : [];
-            if (validItems.length === 0) return;
-
-            const slides = validItems.map((item, idx) => {
-                const isVideo = item.type === 'video';
-                const el = document.createElement(isVideo ? 'video' : 'img');
-                el.src = item.url;
-                el.className = 'slider-frame';
-                el.style.transitionDuration = `${fadeMs}ms`;
-                el.style.opacity = idx === 0 ? '1' : '0';
-
-                if (isVideo) {
-                    el.autoplay = true;
-                    el.muted = true;
-                    el.loop = true;
-                    el.playsInline = true;
-                } else {
-                    el.alt = `Banner ${idx + 1}`;
-                }
-
-                containerEl.appendChild(el);
-
-                let dot = null;
-                if (dotsEl) {
-                    dot = document.createElement('button');
-                    dot.type = 'button';
-                    dot.setAttribute('aria-label', `Ir a diapositiva ${idx + 1}`);
-                    dot.className = `h-2 rounded-full transition-all ${idx === 0 ? 'w-6 bg-brand-gold' : 'w-2 bg-white/50 hover:bg-white/80'}`;
-                    dot.addEventListener('click', () => goTo(idx));
-                    dotsEl.appendChild(dot);
-                }
-                return {
-                    el,
-                    dot,
-                    durationMs: Number(item.duration_sec) > 0 ? Number(item.duration_sec) * 1000 : fallbackIntervalMs
-                };
-            });
-
-            let current = 0;
-            let timerId = null;
-
-            function clearTimer() {
-                if (timerId) {
-                    clearTimeout(timerId);
-                    timerId = null;
-                }
-            }
-
-            function scheduleNext() {
-                clearTimer();
-                if (slides.length <= 1) return;
-                const delay = slides[current].durationMs || fallbackIntervalMs;
-                timerId = setTimeout(() => goTo(current + 1), delay);
-            }
-
-            function goTo(nextIdx) {
-                slides[current].el.style.opacity = '0';
-                if (slides[current].dot) {
-                    slides[current].dot.className = 'h-2 w-2 rounded-full bg-white/50 hover:bg-white/80 transition-all';
-                }
-                current = (nextIdx + slides.length) % slides.length;
-                slides[current].el.style.opacity = '1';
-                if (slides[current].el.tagName === 'VIDEO') {
-                    slides[current].el.currentTime = 0;
-                    slides[current].el.play().catch(() => {});
-                }
-                if (slides[current].dot) {
-                    slides[current].dot.className = 'h-2 w-6 rounded-full bg-brand-gold transition-all';
-                }
-                scheduleNext();
-            }
-
-            if (pauseEl && slides.length > 1) {
-                pauseEl.addEventListener('mouseenter', clearTimer);
-                pauseEl.addEventListener('mouseleave', scheduleNext);
-            }
-
-            scheduleNext();
-        }
-
-        async function cargarHeroSliders() {
-            let cfg = DEFAULT_HERO_CFG;
-            try {
-                const res = await fetch('/api/web/hero-layout');
-                if (res.ok) {
-                    const apiCfg = await res.json();
-                    cfg = {
-                        ...DEFAULT_HERO_CFG,
-                        ...apiCfg,
-                        sections: { ...DEFAULT_HERO_CFG.sections, ...(apiCfg.sections || {}) },
-                        hero: { ...DEFAULT_HERO_CFG.hero, ...(apiCfg.hero || {}) },
-                        side_banners: Array.isArray(apiCfg.side_banners) && apiCfg.side_banners.length
-                            ? apiCfg.side_banners
-                            : DEFAULT_HERO_CFG.side_banners
-                    };
-                }
-            } catch (e) {
-                console.error('Error cargando configuración del hero:', e);
-            }
-
-            const sideCol = document.getElementById('hero-side-col');
-            const sideCols = Number(cfg.side_cols) || 2;
-            const sideRows = Number(cfg.side_rows) || 2;
-
-            if (sideCol) {
-                sideCol.style.gridTemplateColumns = `repeat(${sideCols}, minmax(0, 1fr))`;
-                sideCol.style.gridTemplateRows = `repeat(${sideRows}, minmax(222px, 1fr))`;
-            }
-
-            if (cfg.sections) {
-                const heroEl = document.getElementById('inicio');
-                const dirEl = document.getElementById('directorio');
-                const mapEl = document.getElementById('mapa');
-                const mainEl = document.querySelector('main');
-
-                if (heroEl) heroEl.style.display = cfg.sections.show_hero !== false ? '' : 'none';
-                if (dirEl) dirEl.style.display = cfg.sections.show_directory !== false ? '' : 'none';
-                if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
-
-                if (mainEl && Array.isArray(cfg.sections.order)) {
-                    cfg.sections.order.forEach((sectionId) => {
-                        const node = document.getElementById(sectionId);
-                        if (node) mainEl.appendChild(node);
-                    });
-                }
-            }
-
-            const badgeEl = document.getElementById('hero-badge');
-            const titleEl = document.getElementById('hero-title');
-            const subtitleEl = document.getElementById('hero-subtitle');
-            const cta1 = document.getElementById('hero-cta-primary');
-            const cta1Text = document.getElementById('hero-cta-primary-text');
-            const cta2 = document.getElementById('hero-cta-secondary');
-            const cta2Text = document.getElementById('hero-cta-secondary-text');
-
-            if (badgeEl) badgeEl.innerHTML = `<i class="fa-solid fa-house-chimney-window mr-1.5"></i> ${escapeHtml(cfg.hero?.badge_text || DEFAULT_HERO_CFG.hero.badge_text)}`;
-            if (titleEl) titleEl.textContent = cfg.hero?.title || DEFAULT_HERO_CFG.hero.title;
-            if (subtitleEl) subtitleEl.textContent = cfg.hero?.subtitle || DEFAULT_HERO_CFG.hero.subtitle;
-            if (cta1 && cfg.hero?.cta_primary_url) cta1.href = cfg.hero.cta_primary_url;
-            if (cta1Text) cta1Text.textContent = cfg.hero?.cta_primary_text || DEFAULT_HERO_CFG.hero.cta_primary_text;
-            if (cta2 && cfg.hero?.cta_secondary_url) cta2.href = cfg.hero.cta_secondary_url;
-            if (cta2Text) cta2Text.textContent = cfg.hero?.cta_secondary_text || DEFAULT_HERO_CFG.hero.cta_secondary_text;
-
-            const primaryCol = document.getElementById('hero-primary-col');
-            const intervalMs = Number(cfg.transition_ms) || 4500;
-            const fadeMs = Number(cfg.fade_ms) || 600;
-
-            const heroItems = normalizeMediaList(cfg.hero?.media, cfg.hero?.photos, Math.max(1, Math.round(intervalMs / 1000)));
-            mountSlider(
-                document.getElementById('hero-primary-slides'),
-                document.getElementById('hero-primary-dots'),
-                heroItems,
-                intervalMs,
-                fadeMs,
-                primaryCol
-            );
-
-            if (sideCol) {
-                sideCol.innerHTML = '';
-                const totalSlots = Math.max(sideCols * sideRows, cfg.side_banners.length);
-                for (let i = 0; i < totalSlots; i++) {
-                    const banner = cfg.side_banners[i] || { id: i + 1, title: `Banner ${i + 1}`, media: [], photos: [] };
-                    const card = document.createElement('div');
-                    card.className = 'relative overflow-hidden rounded-2xl min-h-[222px] bg-gradient-to-br from-slate-900 via-slate-800 to-brand-navy text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group';
-
-                    const slidesWrap = document.createElement('div');
-                    slidesWrap.className = 'absolute inset-0 z-0';
-
-                    const overlay = document.createElement('div');
-                    overlay.className = 'absolute inset-0 z-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent';
-
-                    const dotsWrap = document.createElement('div');
-                    dotsWrap.className = 'relative z-10 flex items-center justify-end gap-1.5';
-
-                    const label = document.createElement('span');
-                    label.className = 'relative z-10 text-xs sm:text-sm font-extrabold tracking-tight text-white drop-shadow';
-                    label.textContent = banner.title || `Banner ${i + 1}`;
-
-                    card.appendChild(slidesWrap);
-                    card.appendChild(overlay);
-                    card.appendChild(dotsWrap);
-                    card.appendChild(label);
-                    sideCol.appendChild(card);
-
-                    const bannerItems = normalizeMediaList(banner.media, banner.photos, Math.max(1, Math.round(intervalMs / 1000)));
-                    mountSlider(slidesWrap, dotsWrap, bannerItems, intervalMs, fadeMs, card);
-                }
-            }
-        }
-
-        async function cargarCategoriasWeb() {
-            try {
-                const res = await fetch('/api/web/categorias');
-                if (!res.ok) return;
-                CATEGORIES_DATA = await res.json();
-                const contenedor = document.getElementById('contenedor-categorias');
-
-                if (!Array.isArray(CATEGORIES_DATA) || CATEGORIES_DATA.length === 0) {
-                    currentCategory = '';
-                    contenedor.innerHTML = '<span class="text-xs text-slate-400">No hay categorías configuradas.</span>';
-                    return;
-                }
-
-                currentCategory = CATEGORIES_DATA[0].slug || '';
-                let html = '';
-
-                CATEGORIES_DATA.forEach((cat, idx) => {
-                    const isFirst = idx === 0;
-                    const cls = isFirst
-                        ? "cat-btn active bg-brand-navy text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs transition shrink-0 cursor-pointer"
-                        : "cat-btn bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 cursor-pointer";
-                    html += `
-                        <button type="button" onclick="filtrarPorCategoria('${escapeHtml(cat.slug)}', this)" class="${cls}">
-                            <i class="fa-solid ${escapeHtml(cat.icon || 'fa-store')} mr-1.5"></i> ${escapeHtml(cat.name)}
-                        </button>
-                    `;
-                });
-                contenedor.innerHTML = html;
-            } catch (e) {
-                console.error("Error cargando categorías:", e);
-            }
-        }
-
-        async function cargarTiendasBackend() {
-            try {
-                const res = await fetch('/api/web/tiendas');
-                if (!res.ok) return;
-                STORES_DATA = await res.json();
-                renderStores();
-                renderFloorMap('PB');
-            } catch (e) {
-                console.error("Error cargando tiendas:", e);
-            }
-        }
-
-        function setupSearchInput() {
-            document.getElementById('store-search-input').addEventListener('input', (e) => {
-                currentSearchQuery = e.target.value.toLowerCase().trim();
-                renderStores();
-            });
-        }
-
-        function filtrarPorCategoria(slug, elemento) {
-            currentCategory = slug;
-            document.querySelectorAll('.cat-btn').forEach(btn => {
-                btn.className = "cat-btn bg-slate-100 hover:bg-slate-200/80 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0 cursor-pointer";
-            });
-            elemento.className = "cat-btn active bg-brand-navy text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-2xs transition shrink-0 cursor-pointer";
-            renderStores();
-        }
-
-        function renderStoreMediaPlaceholder(storeName) {
-            const safeName = escapeHtml(storeName || 'Local');
-            return `
-                <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5 px-3 text-center bg-gradient-to-br from-slate-100 to-slate-200/70">
-                    <div class="w-9 h-9 rounded-lg bg-white/90 border border-slate-200 flex items-center justify-center text-amber-600">
-                        <i class="fa-solid fa-store text-sm"></i>
-                    </div>
-                    <span class="text-[11px] font-semibold text-slate-600 line-clamp-1">${safeName}</span>
-                </div>
-            `;
-        }
-
-        function findStoreById(storeId) {
-            return STORES_DATA.find(item => String(item.id) === String(storeId));
-        }
-
-        function buildStoreMediaItems(store) {
-            const captions = store.media_captions || store.captions || {};
-            const items = [];
-
-            const photoEntries = [
-                { key: 'main_photo', url: (store.logo_url || '').trim(), fallbackTitle: 'Foto Principal' },
-                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto 1' },
-                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto 2' },
-                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto 3' },
-                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto 4' },
-                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto 5' }
-            ];
-
-            photoEntries.forEach(entry => {
-                if (entry.url) {
-                    items.push({
-                        type: 'image',
-                        url: entry.url,
-                        caption: (captions[entry.key] || '').trim() || entry.fallbackTitle
-                    });
-                }
-            });
-
-            const videoUrl = (store.video_url || '').trim();
-            if (videoUrl) {
-                items.push({
-                    type: 'video',
-                    url: videoUrl,
-                    caption: (captions.video_file || '').trim() || 'Video del Local'
-                });
-            }
-
-            return items;
-        }
-
-        function renderThumbCard(item, idx, isSelected) {
-            const borderCls = isSelected
-                ? 'border-brand-gold ring-2 ring-brand-gold/30 bg-amber-50/50'
-                : 'border-slate-200 hover:border-slate-300 bg-white';
-
-            const previewThumb = item.type === 'video'
-                ? `
-                    <div class="relative w-full h-14 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
-                        <video src="${escapeHtml(item.url)}#t=0.5" muted preload="metadata" class="max-w-full max-h-full w-full h-full object-cover opacity-75"></video>
-                        <span class="absolute inset-0 flex items-center justify-center bg-slate-950/35">
-                            <span class="w-6 h-6 rounded-full bg-brand-gold text-white flex items-center justify-center shadow">
-                                <i class="fa-solid fa-play text-[10px] ml-0.5"></i>
-                            </span>
-                        </span>
-                    </div>
-                `
-                : `
-                    <div class="w-full h-14 rounded-lg overflow-hidden bg-slate-100">
-                        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption)}" class="max-w-full max-h-full w-full h-full object-cover">
-                    </div>
-                `;
-
-            return `
-                <button type="button" onclick="selectStoreMediaItem(${idx})"
-                    class="w-24 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
-                    ${previewThumb}
-                    <p class="text-[10px] font-semibold text-slate-700 line-clamp-1">${escapeHtml(item.caption)}</p>
-                </button>
-            `;
-        }
-
-        function renderStoreMediaStage() {
-            const thumbsCol = document.getElementById('modal-media-thumbs-col');
-            const centerCol = document.getElementById('modal-center-viewer-col');
-            const viewerEl = document.getElementById('modal-main-viewer');
-            const captionBox = document.getElementById('modal-photo-caption-box');
-            const captionEl = document.getElementById('modal-active-media-caption');
-            const counterEl = document.getElementById('modal-media-counter');
-
-            if (!thumbsCol || !centerCol || !viewerEl) return;
-
-            if (!ACTIVE_STORE_MEDIA.length) {
-                thumbsCol.classList.add('hidden');
-                centerCol.className = 'lg:col-span-8 min-w-0 min-h-0 h-[280px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-4';
-                viewerEl.innerHTML = `<div class="text-center text-slate-400 text-xs px-4">Este local no tiene fotos ni video cargados.</div>`;
-                if (captionBox) captionBox.classList.add('hidden');
-                return;
-            }
-
-            thumbsCol.classList.remove('hidden');
-            if (captionBox) captionBox.classList.remove('hidden');
-
-            const current = ACTIVE_STORE_MEDIA[ACTIVE_MEDIA_INDEX] || ACTIVE_STORE_MEDIA[0];
-
-            if (current.type === 'video') {
-                centerCol.className = 'lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center p-2';
-                viewerEl.innerHTML = `<video id="modal-active-video" src="${escapeHtml(current.url)}" controls autoplay playsinline class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl"></video>`;
-            } else {
-                centerCol.className = 'lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2';
-                viewerEl.innerHTML = `<img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.caption)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl">`;
-            }
-
-            if (captionEl) captionEl.textContent = current.caption;
-            if (counterEl) counterEl.textContent = `${ACTIVE_MEDIA_INDEX + 1} / ${ACTIVE_STORE_MEDIA.length}`;
-
-            thumbsCol.innerHTML = ACTIVE_STORE_MEDIA
-                .map((item, idx) => renderThumbCard(item, idx, idx === ACTIVE_MEDIA_INDEX))
-                .join('');
-        }
-
-        function selectStoreMediaItem(index) {
-            if (!ACTIVE_STORE_MEDIA.length) return;
-            const prevVideo = document.getElementById('modal-active-video');
-            if (prevVideo) prevVideo.pause();
-            ACTIVE_MEDIA_INDEX = Math.max(0, Math.min(index, ACTIVE_STORE_MEDIA.length - 1));
-            renderStoreMediaStage();
-        }
-
-        function openStoreDetailModal(storeId) {
-            const store = findStoreById(storeId);
-            if (!store) return;
-
-            const modal = document.getElementById('storeDetailModal');
-            document.getElementById('modal-store-name').textContent = store.name || 'Local';
-            document.getElementById('modal-store-category').textContent = store.category_name || store.category || 'General';
-            document.getElementById('modal-store-local').textContent = store.local_number ? `Local ${store.local_number}` : 'Local';
-            document.getElementById('modal-store-floor').textContent = store.floor_level || 'Planta Baja';
-            document.getElementById('modal-store-hours').innerHTML = store.hours
-                ? `<i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${escapeHtml(store.hours)}`
-                : '';
-            document.getElementById('modal-store-description').textContent = cleanDescription(store.description, store.category_name);
-
-            const waLink = document.getElementById('modal-store-whatsapp');
-            const cleanWa = String(store.whatsapp || '').replace(/\D/g, '');
-            if (cleanWa) {
-                waLink.href = `https://wa.me/593${cleanWa.replace(/^0+/, '')}`;
-                waLink.classList.remove('pointer-events-none', 'opacity-50');
-            } else {
-                waLink.href = '#';
-                waLink.classList.add('pointer-events-none', 'opacity-50');
-            }
-
-            ACTIVE_STORE_MEDIA = buildStoreMediaItems(store);
-            ACTIVE_MEDIA_INDEX = 0;
-            renderStoreMediaStage();
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeStoreDetailModal() {
-            const modal = document.getElementById('storeDetailModal');
-            const videoEl = document.getElementById('modal-active-video');
-            if (videoEl) {
-                videoEl.pause();
-            }
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function renderStores() {
-            const grid = document.getElementById('stores-grid');
-            const headingEl = document.getElementById('active-category-heading');
-            const countEl = document.getElementById('active-category-count');
-            grid.innerHTML = '';
-
-            const activeCatObj = CATEGORIES_DATA.find(c => c.slug === currentCategory);
-            const activeCatLabel = activeCatObj ? activeCatObj.name : 'Locales';
-
-            const filtered = STORES_DATA.filter(store => {
-                const matchesSearch = currentSearchQuery
-                    ? (
-                        (store.name || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.local_number || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.category_name || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.description && store.description.toLowerCase().includes(currentSearchQuery))
-                    )
-                    : (!currentCategory || store.category === currentCategory);
-                return matchesSearch;
-            });
-
-            if (headingEl) {
-                headingEl.textContent = currentSearchQuery
-                    ? `Resultados para "${currentSearchQuery}"`
-                    : activeCatLabel;
-            }
-            if (countEl) {
-                countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'local' : 'locales'}`;
-            }
-
-            if (filtered.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron locales.</div>';
-                return;
-            }
-
-            filtered.forEach(store => {
-                const safeName = escapeHtml(store.name);
-                const safeLocal = escapeHtml(store.local_number);
-                const safeCategory = escapeHtml(store.category_name || 'General');
-                const safeDescription = escapeHtml(cleanDescription(store.description, store.category_name));
-                const safeHours = escapeHtml(store.hours || 'Horario habitual');
-                const safeLogoUrl = (store.logo_url || '').trim();
-
-                const mediaHtml = safeLogoUrl
-                    ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = renderStoreMediaPlaceholder(${JSON.stringify(store.name || '')});">`
-                    : renderStoreMediaPlaceholder(store.name);
-
-                const showCategoryTag = Boolean(currentSearchQuery) || !currentCategory;
-                const categoryBadgeHtml = showCategoryTag
-                    ? `<span class="inline-block text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md mb-1.5">${safeCategory}</span>`
-                    : '';
-
-                const card = document.createElement('div');
-                card.className = "bg-white rounded-2xl border border-slate-200/90 overflow-hidden flex flex-col justify-between shadow-2xs hover:shadow-md transition min-w-0";
-                card.innerHTML = `
-                    <div>
-                        <div class="h-36 bg-slate-100 overflow-hidden">
-                            ${mediaHtml}
-                        </div>
-                        <div class="p-4">
-                            <div class="flex items-start justify-between gap-2 mb-1">
-                                <h3 class="text-sm font-bold text-brand-navy leading-snug line-clamp-1">${safeName}</h3>
-                                <span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded">Local ${safeLocal}</span>
-                            </div>
-                            ${categoryBadgeHtml}
-                            <p class="text-xs text-slate-500 line-clamp-2">${safeDescription}</p>
-                        </div>
-                    </div>
-                    <div class="px-4 pb-4 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                        <span class="text-slate-400 truncate text-[11px]"><i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${safeHours}</span>
-                        <div class="flex items-center gap-2.5 shrink-0">
-                            <button type="button" onclick="openStoreDetailModal('${escapeHtml(store.id)}')"
-                                class="font-bold text-brand-navy hover:text-brand-gold transition inline-flex items-center gap-1 cursor-pointer">
-                                <span>Ver más</span>
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                            </button>
-                            <a href="https://wa.me/593${escapeHtml(store.whatsapp || '')}" target="_blank" class="font-bold text-emerald-600 hover:underline flex items-center gap-1">
-                                <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                            </a>
-                        </div>
-                    </div>
-                `;
-                grid.appendChild(card);
-            });
-        }
-
-        function switchFloor(floor) {
-            currentFloor = floor;
-            document.getElementById('btn-floor-pb').className = floor === 'PB' ? "px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition" : "px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
-            document.getElementById('btn-floor-pa').className = floor === 'PA' ? "px-6 py-2.5 rounded-xl font-bold text-sm bg-brand-gold text-white shadow-lg transition" : "px-6 py-2.5 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
-            renderFloorMap(floor);
-        }
-
-        function renderFloorMap(floor) {
-            const container = document.getElementById('map-slots-container');
-            container.innerHTML = '';
-            const floorName = floor === 'PB' ? 'Planta Baja' : 'Planta Alta';
-            const storesOnFloor = STORES_DATA.filter(s => s.floor_level === floorName);
-
-            if (storesOnFloor.length === 0) {
-                container.innerHTML = '<div class="col-span-4 text-center py-12 text-slate-400 text-xs">No hay locales registrados en esta planta.</div>';
-                return;
-            }
-
-            storesOnFloor.forEach(store => {
-                const slot = document.createElement('div');
-                slot.className = "store-map-slot border rounded-xl p-3 cursor-pointer flex flex-col justify-between bg-amber-500/10 border-amber-500/30 text-amber-300";
-                slot.onclick = () => selectMapStore(store);
-                slot.innerHTML = `
-                    <div class="flex justify-between items-center text-[10px] font-bold">
-                        <span>Local ${escapeHtml(store.local_number)}</span>
-                    </div>
-                    <div class="my-2 font-semibold text-xs text-white truncate">${escapeHtml(store.name)}</div>
-                `;
-                container.appendChild(slot);
-            });
-        }
-
-        function selectMapStore(store) {
-            document.getElementById('map-detail-code').innerText = `LOCAL ${store.local_number}`;
-            document.getElementById('map-detail-name').innerText = store.name;
-            document.getElementById('map-detail-cat').innerText = store.category_name || store.category;
-            const btn = document.getElementById('map-detail-action-btn');
-            btn.disabled = false;
-            btn.className = "w-full bg-brand-gold hover:bg-brand-goldHover text-white py-2.5 rounded-xl text-xs font-bold transition";
-            btn.innerText = `Contactar (${store.whatsapp || ''})`;
-        }
-    </script>
+    <script src="/static/js/tienda.js?v=6"></script>
 </body>
 </html>
