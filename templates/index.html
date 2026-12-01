@@ -107,8 +107,8 @@
             <div class="hidden lg:flex items-center space-x-7 font-medium text-sm text-slate-700">
                 <a href="#inicio" class="hover:text-brand-gold transition py-1">Inicio</a>
                 <a href="#directorio" class="hover:text-brand-gold transition py-1">Tiendas</a>
-                <a href="#mapa" class="hover:text-brand-gold transition py-1">Mapa Interactivo</a>
                 <a href="#auditorio" class="hover:text-brand-gold transition py-1">Auditorio</a>
+                <a href="#mapa" class="hover:text-brand-gold transition py-1">Mapa Interactivo</a>
                 <a href="#contacto" class="hover:text-brand-gold transition py-1">Contacto</a>
             </div>
 
@@ -151,7 +151,7 @@
             </div>
         </section>
 
-        <section id="directorio" class="pt-3 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <section id="directorio" class="pt-3 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
                 <div>
                     <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo por Categoría</span>
@@ -181,6 +181,70 @@
             </div>
         </section>
 
+        <!-- Sección Auditorio: Debajo del listado/filtro de locales y arriba del mapa; calendario plegado hasta que el cliente lo despliegue -->
+        <section id="auditorio" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-2xs">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span id="auditorio-badge" class="text-xs font-bold text-brand-gold uppercase tracking-widest">Eventos y Conferencias</span>
+                        <h2 id="auditorio-title" class="text-2xl sm:text-3xl font-extrabold text-brand-navy mt-1">Auditorio Centro Comercial Dicentro</h2>
+                        <p id="auditorio-subtitle" class="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">Consulta disponibilidad y eventos programados del auditorio.</p>
+                        <div id="auditorio-specs" class="flex flex-wrap gap-2 mt-3"></div>
+                    </div>
+
+                    <button type="button" id="btn-toggle-auditorio" onclick="toggleCalendarioAuditorio()" aria-expanded="false"
+                        class="shrink-0 inline-flex items-center justify-center gap-2 bg-brand-navy hover:bg-brand-gold text-white font-bold text-xs px-5 py-3 rounded-xl shadow-sm transition cursor-pointer">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <span id="btn-toggle-auditorio-text">Ver Calendario</span>
+                        <i id="btn-toggle-auditorio-icon" class="fa-solid fa-chevron-down text-[11px] transition-transform"></i>
+                    </button>
+                </div>
+
+                <div id="auditorio-panel" class="hidden mt-6 pt-6 border-t border-slate-200/80">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <div class="lg:col-span-7 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                <div>
+                                    <h3 id="auditorio-cal-month-label" class="text-base sm:text-lg font-extrabold text-brand-navy capitalize"></h3>
+                                    <div class="flex flex-wrap items-center gap-4 mt-1 text-xs font-semibold">
+                                        <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                                            <span class="w-3 h-3 rounded-sm bg-emerald-500/20 border border-emerald-500"></span>
+                                            <span>Disponible</span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1.5 text-amber-800">
+                                            <span class="w-3 h-3 rounded-sm bg-amber-500/25 border border-amber-600"></span>
+                                            <span>Ocupado / Evento</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="cambiarMesAuditorio(-1)" aria-label="Mes anterior"
+                                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                                    </button>
+                                    <button type="button" onclick="cambiarMesAuditorio(1)" aria-label="Mes siguiente"
+                                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="auditorio-weekdays" class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 uppercase mb-2"></div>
+                            <div id="auditorio-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                                <h3 class="text-sm sm:text-base font-extrabold text-brand-navy">Eventos del Mes</h3>
+                                <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">0</span>
+                            </div>
+                            <div id="auditorio-events-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="mapa" class="py-16 bg-slate-900 text-white w-full">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center max-w-2xl mx-auto mb-10">
@@ -202,61 +266,6 @@
                             <p class="text-xs text-slate-400 mb-4" id="map-detail-cat">Haz clic en el plano.</p>
                         </div>
                         <button id="map-detail-action-btn" disabled class="w-full bg-slate-700 text-slate-400 py-2.5 rounded-xl text-xs font-bold">Ver Detalles</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Sección Auditorio y Disponibilidad Mensual -->
-        <section id="auditorio" class="py-16 bg-white border-t border-slate-200/80 w-full">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-                    <div>
-                        <span id="auditorio-badge" class="text-xs font-bold text-brand-gold uppercase tracking-widest">Eventos y Conferencias</span>
-                        <h2 id="auditorio-title" class="text-3xl font-extrabold text-brand-navy mt-1">Auditorio Centro Comercial Dicentro</h2>
-                        <p id="auditorio-subtitle" class="text-sm text-slate-600 mt-1 max-w-2xl">Consulta en tiempo real qué días del mes están disponibles y qué eventos están programados.</p>
-                    </div>
-                    <div id="auditorio-specs" class="flex flex-wrap gap-2"></div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div class="lg:col-span-7 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs">
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-                            <div>
-                                <h3 id="auditorio-cal-month-label" class="text-lg font-extrabold text-brand-navy capitalize"></h3>
-                                <div class="flex flex-wrap items-center gap-4 mt-1.5 text-xs font-semibold">
-                                    <span class="inline-flex items-center gap-1.5 text-emerald-700">
-                                        <span class="w-3 h-3 rounded-sm bg-emerald-500/20 border border-emerald-500"></span>
-                                        <span id="auditorio-label-available">Disponible</span>
-                                    </span>
-                                    <span class="inline-flex items-center gap-1.5 text-amber-800">
-                                        <span class="w-3 h-3 rounded-sm bg-amber-500/25 border border-amber-600"></span>
-                                        <span id="auditorio-label-occupied">Ocupado / Evento</span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" onclick="cambiarMesAuditorio(-1)" aria-label="Mes anterior"
-                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
-                                    <i class="fa-solid fa-chevron-left text-xs"></i>
-                                </button>
-                                <button type="button" onclick="cambiarMesAuditorio(1)" aria-label="Mes siguiente"
-                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
-                                    <i class="fa-solid fa-chevron-right text-xs"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="auditorio-weekdays" class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 uppercase mb-2"></div>
-                        <div id="auditorio-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
-                    </div>
-
-                    <div class="lg:col-span-5 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
-                        <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
-                            <h3 id="auditorio-events-heading" class="text-base font-extrabold text-brand-navy">Eventos del Mes</h3>
-                            <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">0</span>
-                        </div>
-                        <div id="auditorio-events-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </div>
@@ -343,6 +352,7 @@
         let AUDITORIO_INFO = null;
         let AUDITORIO_RESERVAS = [];
         let AUDITORIO_CAL_DATE = new Date();
+        let AUDITORIO_OPEN = false;
         let currentCategory = '';
         let currentSearchQuery = '';
         let currentFloor = 'PB';
@@ -355,11 +365,11 @@
             transition_ms: 4500,
             fade_ms: 600,
             sections: {
-                order: ['inicio', 'directorio', 'mapa', 'auditorio', 'contacto'],
+                order: ['inicio', 'directorio', 'auditorio', 'mapa', 'contacto'],
                 show_hero: true,
                 show_directory: true,
-                show_map: true,
-                show_auditorio: true
+                show_auditorio: true,
+                show_map: true
             },
             hero: {
                 badge_text: 'Centro Comercial Dicentro',
@@ -549,14 +559,14 @@
             if (cfg.sections) {
                 const heroEl = document.getElementById('inicio');
                 const dirEl = document.getElementById('directorio');
-                const mapEl = document.getElementById('mapa');
                 const audEl = document.getElementById('auditorio');
+                const mapEl = document.getElementById('mapa');
                 const mainEl = document.querySelector('main');
 
                 if (heroEl) heroEl.style.display = cfg.sections.show_hero !== false ? '' : 'none';
                 if (dirEl) dirEl.style.display = cfg.sections.show_directory !== false ? '' : 'none';
-                if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
                 if (audEl) audEl.style.display = cfg.sections.show_auditorio !== false ? '' : 'none';
+                if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
 
                 if (mainEl && Array.isArray(cfg.sections.order)) {
                     cfg.sections.order.forEach((sectionId) => {
@@ -674,7 +684,7 @@
             }
         }
 
-        /* --- Auditorio: Calendario Mensual y Eventos --- */
+        /* --- Auditorio: Calendario bajo demanda --- */
         function normalizarDiaIso(valor) {
             if (!valor) return '';
             const match = String(valor).trim().match(/^(\d{4}-\d{2}-\d{2})/);
@@ -721,10 +731,30 @@
                     : (Array.isArray(rawReservas?.items) ? rawReservas.items : []);
 
                 renderizarInfoAuditorio();
-                renderizarCalendarioAuditorio();
-                renderizarEventosAuditorio();
+                if (AUDITORIO_OPEN) {
+                    renderizarCalendarioAuditorio();
+                    renderizarEventosAuditorio();
+                }
             } catch (e) {
                 console.error('Error cargando auditorio:', e);
+            }
+        }
+
+        function toggleCalendarioAuditorio(forzarEstado) {
+            AUDITORIO_OPEN = typeof forzarEstado === 'boolean' ? forzarEstado : !AUDITORIO_OPEN;
+            const panel = document.getElementById('auditorio-panel');
+            const btn = document.getElementById('btn-toggle-auditorio');
+            const btnText = document.getElementById('btn-toggle-auditorio-text');
+            const icon = document.getElementById('btn-toggle-auditorio-icon');
+
+            if (panel) panel.classList.toggle('hidden', !AUDITORIO_OPEN);
+            if (btn) btn.setAttribute('aria-expanded', String(AUDITORIO_OPEN));
+            if (btnText) btnText.textContent = AUDITORIO_OPEN ? 'Ocultar Calendario' : 'Ver Calendario';
+            if (icon) icon.classList.toggle('rotate-180', AUDITORIO_OPEN);
+
+            if (AUDITORIO_OPEN) {
+                renderizarCalendarioAuditorio();
+                renderizarEventosAuditorio();
             }
         }
 
@@ -753,7 +783,7 @@
                     const icon = typeof item === 'object' && item?.icon
                         ? `<i class="fa-solid ${escapeHtml(item.icon)} text-brand-gold"></i>`
                         : '';
-                    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl">${icon}<span>${escapeHtml(label)}</span></span>`;
+                    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-xl">${icon}<span>${escapeHtml(label)}</span></span>`;
                 }).join('');
             }
         }

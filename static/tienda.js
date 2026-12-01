@@ -11,6 +11,7 @@ let promociones = [];
 let auditorioInfo = null;
 let reservasAuditorio = [];
 let fechaCalendarioAuditorio = new Date();
+let auditorioAbierto = false;
 let plantaActual = "Planta Baja";
 const sliderTimers = [];
 let modalMediaItems = [];
@@ -242,7 +243,7 @@ async function cargarDatos() {
     }
 }
 
-/* --- Auditorio: Calendario Mensual y Eventos --- */
+/* --- Auditorio: Calendario bajo demanda --- */
 function normalizarDiaIso(valor) {
     if (!valor) return "";
     const match = String(valor).trim().match(/^(\d{4}-\d{2}-\d{2})/);
@@ -289,10 +290,30 @@ async function cargarAuditorioPublico() {
             : (Array.isArray(rawReservas?.items) ? rawReservas.items : []);
 
         renderizarInfoAuditorio();
-        renderizarCalendarioAuditorio();
-        renderizarEventosAuditorio();
+        if (auditorioAbierto) {
+            renderizarCalendarioAuditorio();
+            renderizarEventosAuditorio();
+        }
     } catch (e) {
         console.error("Error cargando auditorio:", e);
+    }
+}
+
+function toggleCalendarioAuditorio(forzarEstado) {
+    auditorioAbierto = typeof forzarEstado === "boolean" ? forzarEstado : !auditorioAbierto;
+    const panel = document.getElementById("auditorio-panel");
+    const btn = document.getElementById("btn-toggle-auditorio");
+    const btnText = document.getElementById("btn-toggle-auditorio-text");
+    const icon = document.getElementById("btn-toggle-auditorio-icon");
+
+    if (panel) panel.classList.toggle("hidden", !auditorioAbierto);
+    if (btn) btn.setAttribute("aria-expanded", String(auditorioAbierto));
+    if (btnText) btnText.textContent = auditorioAbierto ? "Ocultar Calendario" : "Ver Calendario";
+    if (icon) icon.classList.toggle("rotate-180", auditorioAbierto);
+
+    if (auditorioAbierto) {
+        renderizarCalendarioAuditorio();
+        renderizarEventosAuditorio();
     }
 }
 
@@ -321,7 +342,7 @@ function renderizarInfoAuditorio() {
             const icon = typeof item === "object" && item?.icon
                 ? `<i class="fa-solid ${escaparHtml(item.icon)} text-amber-600"></i>`
                 : "";
-            return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl">${icon}<span>${escaparHtml(label)}</span></span>`;
+            return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-xl">${icon}<span>${escaparHtml(label)}</span></span>`;
         }).join("");
     }
 }
