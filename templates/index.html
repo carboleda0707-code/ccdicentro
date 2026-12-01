@@ -163,12 +163,10 @@
                 </div>
             </div>
 
-            <!-- Bloque 1: Selector de Categorías bien delimitado -->
             <div class="bg-white border border-slate-200/90 rounded-2xl p-3 mb-5 shadow-2xs w-full">
                 <div id="contenedor-categorias" class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 scroll-smooth no-scrollbar"></div>
             </div>
 
-            <!-- Bloque 2: Contenedor de Listado de Locales con fondo diferenciado -->
             <div class="bg-slate-100/90 border border-slate-200/90 rounded-3xl p-4 sm:p-6 shadow-inner w-full">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-200/80">
                     <div class="flex items-center gap-2.5">
@@ -209,60 +207,64 @@
         </section>
     </main>
 
-    <!-- Modal de Detalle de Tienda (Principal al Centro + Fotos y Video Alrededor) -->
+    <!-- Modal de Detalle de Tienda: Miniaturas Izquierda | Visor Central | Info Arriba + Descripción de Foto Abajo -->
     <div id="storeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeStoreDetailModal();">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-y-auto p-6 sm:p-8 space-y-6">
-            <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-                <div class="space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full"></span>
-                        <span id="modal-store-local" class="text-[11px] font-bold text-brand-gold bg-amber-50 px-2.5 py-1 rounded-lg"></span>
-                        <span id="modal-store-floor" class="text-[11px] font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200"></span>
-                    </div>
-                    <h3 id="modal-store-name" class="text-2xl font-extrabold text-brand-navy"></h3>
-                    <p id="modal-store-hours" class="text-xs text-slate-500"></p>
-                </div>
-                <button type="button" onclick="closeStoreDetailModal()" aria-label="Cerrar modal"
-                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
+        <div class="relative bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-y-auto p-5 sm:p-7">
+            <button type="button" onclick="closeStoreDetailModal()" aria-label="Cerrar modal"
+                class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer float-right ml-3">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
 
-            <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Descripción del Local</h4>
-                <p id="modal-store-description" class="text-sm text-slate-700 leading-relaxed"></p>
-            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- Columna Izquierda: 5 Fotos + Video alineados -->
+                <div id="modal-media-thumbs-col" class="lg:col-span-2 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[540px] pb-1 lg:pb-0 pr-0.5"></div>
 
-            <div id="modal-store-media-stage" class="space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Galería y Video del Local</h4>
-                    <span id="modal-media-counter" class="text-[11px] font-semibold text-slate-400"></span>
+                <!-- Columna Central: Imagen o Video Principal -->
+                <div id="modal-center-viewer-col" class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]">
+                    <div id="modal-main-viewer" class="w-full h-full flex items-center justify-center overflow-hidden"></div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
-                    <div id="modal-media-left" class="lg:col-span-2 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
+                <!-- Columna Derecha: Info del Local Arriba + Descripción de la Foto Abajo -->
+                <div class="lg:col-span-4 flex flex-col justify-between gap-4 min-h-[480px] lg:min-h-[540px]">
+                    <div class="space-y-3.5">
+                        <div class="flex flex-wrap items-center gap-1.5 pr-8">
+                            <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/70 px-2.5 py-1 rounded-md"></span>
+                            <span id="modal-store-local" class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md"></span>
+                            <span id="modal-store-floor" class="text-[11px] font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200"></span>
+                        </div>
 
-                    <div class="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-xs">
-                        <div id="modal-main-viewer" class="h-72 sm:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden"></div>
-                        <div class="px-4 py-3 bg-white border-t border-slate-100 flex items-center justify-between gap-3">
-                            <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800"></p>
-                            <span id="modal-active-media-badge" class="shrink-0 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-md bg-amber-50 text-amber-700"></span>
+                        <div>
+                            <h3 id="modal-store-name" class="text-xl sm:text-2xl font-extrabold text-brand-navy leading-tight"></h3>
+                            <p id="modal-store-hours" class="text-xs text-slate-500 mt-1"></p>
+                        </div>
+
+                        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5">
+                            <h4 class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Información del Local</h4>
+                            <p id="modal-store-description" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
                         </div>
                     </div>
 
-                    <div id="modal-media-right" class="lg:col-span-2 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
-                </div>
-            </div>
+                    <div class="space-y-3 pt-2 border-t border-slate-100">
+                        <div id="modal-photo-caption-box" class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3.5">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Detalle de la Toma</span>
+                                <span id="modal-media-counter" class="text-[11px] font-bold text-amber-800"></span>
+                            </div>
+                            <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug"></p>
+                        </div>
 
-            <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <a id="modal-store-whatsapp" href="#" target="_blank"
-                    class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-sm transition">
-                    <i class="fa-brands fa-whatsapp text-sm"></i> Contactar por WhatsApp
-                </a>
-                <button type="button" onclick="closeStoreDetailModal()"
-                    class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">
-                    Cerrar
-                </button>
+                        <div class="flex items-center gap-2.5">
+                            <a id="modal-store-whatsapp" href="#" target="_blank"
+                                class="flex-1 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-3 rounded-xl shadow-sm transition">
+                                <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+                            </a>
+                            <button type="button" onclick="closeStoreDetailModal()"
+                                class="px-4 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -635,11 +637,11 @@
 
             const photoEntries = [
                 { key: 'main_photo', url: (store.logo_url || '').trim(), fallbackTitle: 'Foto Principal' },
-                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto Adicional 1' },
-                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto Adicional 2' },
-                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto Adicional 3' },
-                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto Adicional 4' },
-                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto Adicional 5' }
+                { key: 'photo_1', url: (store.photo_1 || '').trim(), fallbackTitle: 'Foto 1' },
+                { key: 'photo_2', url: (store.photo_2 || '').trim(), fallbackTitle: 'Foto 2' },
+                { key: 'photo_3', url: (store.photo_3 || '').trim(), fallbackTitle: 'Foto 3' },
+                { key: 'photo_4', url: (store.photo_4 || '').trim(), fallbackTitle: 'Foto 4' },
+                { key: 'photo_5', url: (store.photo_5 || '').trim(), fallbackTitle: 'Foto 5' }
             ];
 
             photoEntries.forEach(entry => {
@@ -657,7 +659,7 @@
                 items.push({
                     type: 'video',
                     url: videoUrl,
-                    caption: (captions.video_file || '').trim() || 'Video Institucional'
+                    caption: (captions.video_file || '').trim() || 'Video del Local'
                 });
             }
 
@@ -666,29 +668,29 @@
 
         function renderThumbCard(item, idx, isSelected) {
             const borderCls = isSelected
-                ? 'border-brand-gold ring-2 ring-brand-gold/30 bg-amber-50/40'
+                ? 'border-brand-gold ring-2 ring-brand-gold/30 bg-amber-50/50'
                 : 'border-slate-200 hover:border-slate-300 bg-white';
 
             const previewThumb = item.type === 'video'
                 ? `
-                    <div class="relative w-full h-16 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
+                    <div class="relative w-full h-14 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
                         <video src="${escapeHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
                         <span class="absolute inset-0 flex items-center justify-center bg-slate-950/35">
-                            <span class="w-7 h-7 rounded-full bg-brand-gold text-white flex items-center justify-center shadow">
-                                <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                            <span class="w-6 h-6 rounded-full bg-brand-gold text-white flex items-center justify-center shadow">
+                                <i class="fa-solid fa-play text-[10px] ml-0.5"></i>
                             </span>
                         </span>
                     </div>
                 `
                 : `
-                    <div class="w-full h-16 rounded-lg overflow-hidden bg-slate-100">
+                    <div class="w-full h-14 rounded-lg overflow-hidden bg-slate-100">
                         <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption)}" class="w-full h-full object-cover">
                     </div>
                 `;
 
             return `
                 <button type="button" onclick="selectStoreMediaItem(${idx})"
-                    class="w-32 sm:w-36 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
+                    class="w-24 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
                     ${previewThumb}
                     <p class="text-[10px] font-semibold text-slate-700 line-clamp-1">${escapeHtml(item.caption)}</p>
                 </button>
@@ -696,47 +698,42 @@
         }
 
         function renderStoreMediaStage() {
-            const stageEl = document.getElementById('modal-store-media-stage');
+            const thumbsCol = document.getElementById('modal-media-thumbs-col');
+            const centerCol = document.getElementById('modal-center-viewer-col');
             const viewerEl = document.getElementById('modal-main-viewer');
-            const leftEl = document.getElementById('modal-media-left');
-            const rightEl = document.getElementById('modal-media-right');
+            const captionBox = document.getElementById('modal-photo-caption-box');
             const captionEl = document.getElementById('modal-active-media-caption');
-            const badgeEl = document.getElementById('modal-active-media-badge');
             const counterEl = document.getElementById('modal-media-counter');
 
-            if (!stageEl || !viewerEl || !leftEl || !rightEl) return;
+            if (!thumbsCol || !centerCol || !viewerEl) return;
 
             if (!ACTIVE_STORE_MEDIA.length) {
-                stageEl.classList.add('hidden');
-                viewerEl.innerHTML = '';
-                leftEl.innerHTML = '';
-                rightEl.innerHTML = '';
+                thumbsCol.classList.add('hidden');
+                centerCol.className = 'lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[260px]';
+                viewerEl.innerHTML = `<div class="text-center text-slate-400 text-xs px-4">Este local no tiene fotos ni video cargados.</div>`;
+                if (captionBox) captionBox.classList.add('hidden');
                 return;
             }
 
-            stageEl.classList.remove('hidden');
+            thumbsCol.classList.remove('hidden');
+            centerCol.className = 'lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]';
+            if (captionBox) captionBox.classList.remove('hidden');
+
             const current = ACTIVE_STORE_MEDIA[ACTIVE_MEDIA_INDEX] || ACTIVE_STORE_MEDIA[0];
 
             if (current.type === 'video') {
-                viewerEl.className = 'h-72 sm:h-[420px] bg-slate-950 flex items-center justify-center overflow-hidden';
+                centerCol.className = 'lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]';
                 viewerEl.innerHTML = `<video id="modal-active-video" src="${escapeHtml(current.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
-                if (badgeEl) badgeEl.textContent = 'Video';
             } else {
-                viewerEl.className = 'h-72 sm:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden';
                 viewerEl.innerHTML = `<img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.caption)}" class="w-full h-full object-contain">`;
-                if (badgeEl) badgeEl.textContent = 'Foto';
             }
 
             if (captionEl) captionEl.textContent = current.caption;
             if (counterEl) counterEl.textContent = `${ACTIVE_MEDIA_INDEX + 1} / ${ACTIVE_STORE_MEDIA.length}`;
 
-            const indexed = ACTIVE_STORE_MEDIA.map((item, idx) => ({ item, idx }));
-            const splitPoint = Math.ceil(indexed.length / 2);
-            const leftItems = indexed.slice(0, splitPoint);
-            const rightItems = indexed.slice(splitPoint);
-
-            leftEl.innerHTML = leftItems.map(({ item, idx }) => renderThumbCard(item, idx, idx === ACTIVE_MEDIA_INDEX)).join('');
-            rightEl.innerHTML = rightItems.map(({ item, idx }) => renderThumbCard(item, idx, idx === ACTIVE_MEDIA_INDEX)).join('');
+            thumbsCol.innerHTML = ACTIVE_STORE_MEDIA
+                .map((item, idx) => renderThumbCard(item, idx, idx === ACTIVE_MEDIA_INDEX))
+                .join('');
         }
 
         function selectStoreMediaItem(index) {

@@ -178,7 +178,7 @@ async function cargarHeroDesdeEntorno() {
             sideCol.innerHTML = "";
             cfg.side_banners.forEach((banner) => {
                 const card = document.createElement("div");
-                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md group";
+                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group";
 
                 const slidesWrap = document.createElement("div");
                 slidesWrap.className = "absolute inset-0 z-0";
@@ -428,11 +428,11 @@ function construirMediosLocal(t) {
 
     const fotoDefs = [
         { key: "main_photo", url: (t.logo_url || "").trim(), fallback: "Foto Principal" },
-        { key: "photo_1", url: (t.photo_1 || "").trim(), fallback: "Foto Adicional 1" },
-        { key: "photo_2", url: (t.photo_2 || "").trim(), fallback: "Foto Adicional 2" },
-        { key: "photo_3", url: (t.photo_3 || "").trim(), fallback: "Foto Adicional 3" },
-        { key: "photo_4", url: (t.photo_4 || "").trim(), fallback: "Foto Adicional 4" },
-        { key: "photo_5", url: (t.photo_5 || "").trim(), fallback: "Foto Adicional 5" }
+        { key: "photo_1", url: (t.photo_1 || "").trim(), fallback: "Foto 1" },
+        { key: "photo_2", url: (t.photo_2 || "").trim(), fallback: "Foto 2" },
+        { key: "photo_3", url: (t.photo_3 || "").trim(), fallback: "Foto 3" },
+        { key: "photo_4", url: (t.photo_4 || "").trim(), fallback: "Foto 4" },
+        { key: "photo_5", url: (t.photo_5 || "").trim(), fallback: "Foto 5" }
     ];
 
     fotoDefs.forEach((def) => {
@@ -450,7 +450,7 @@ function construirMediosLocal(t) {
         items.push({
             type: "video",
             url: videoUrl,
-            caption: (captions.video_file || "").trim() || "Video Institucional"
+            caption: (captions.video_file || "").trim() || "Video del Local"
         });
     }
 
@@ -459,7 +459,7 @@ function construirMediosLocal(t) {
 
 function renderizarMiniaturaLocal(item, idx, isSelected) {
     const borderCls = isSelected
-        ? "border-amber-600 ring-2 ring-amber-500/25 bg-amber-50/40"
+        ? "border-amber-600 ring-2 ring-amber-500/25 bg-amber-50/50"
         : "border-slate-200 hover:border-slate-300 bg-white";
 
     const thumbVisual = item.type === "video"
@@ -479,7 +479,7 @@ function renderizarMiniaturaLocal(item, idx, isSelected) {
 
     return `
         <button type="button" onclick="seleccionarMedioModal(${idx})"
-            class="w-28 sm:w-32 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
+            class="w-24 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
             ${thumbVisual}
             <p class="text-[10px] font-semibold text-slate-700 line-clamp-1">${escaparHtml(item.caption)}</p>
         </button>
@@ -487,31 +487,30 @@ function renderizarMiniaturaLocal(item, idx, isSelected) {
 }
 
 function renderizarEscenarioMedioModal() {
+    const thumbsEl = document.getElementById("modal-local-thumbs");
+    const visorWrapEl = document.getElementById("modal-local-visor-wrap");
     const visorEl = document.getElementById("modal-local-visor-principal");
-    const leftEl = document.getElementById("modal-local-izq");
-    const rightEl = document.getElementById("modal-local-der");
     const captionEl = document.getElementById("modal-local-medio-caption");
-    const badgeEl = document.getElementById("modal-local-medio-badge");
-    if (!visorEl || !leftEl || !rightEl || !modalMediaItems.length) return;
+    const counterEl = document.getElementById("modal-local-medio-counter");
+    if (!visorEl || !modalMediaItems.length) return;
 
     const actual = modalMediaItems[modalMediaIndex] || modalMediaItems[0];
 
     if (actual.type === "video") {
-        visorEl.className = "h-72 sm:h-[400px] bg-slate-950 flex items-center justify-center overflow-hidden";
+        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]";
         visorEl.innerHTML = `<video id="modal-local-video-activo" src="${escaparHtml(actual.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
-        if (badgeEl) badgeEl.textContent = "Video";
     } else {
-        visorEl.className = "h-72 sm:h-[400px] bg-slate-100 flex items-center justify-center overflow-hidden";
+        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]";
         visorEl.innerHTML = `<img src="${escaparHtml(actual.url)}" alt="${escaparHtml(actual.caption)}" class="w-full h-full object-contain">`;
-        if (badgeEl) badgeEl.textContent = "Foto";
     }
 
     if (captionEl) captionEl.textContent = actual.caption;
-
-    const indexed = modalMediaItems.map((item, idx) => ({ item, idx }));
-    const splitPoint = Math.ceil(indexed.length / 2);
-    leftEl.innerHTML = indexed.slice(0, splitPoint).map(({ item, idx }) => renderizarMiniaturaLocal(item, idx, idx === modalMediaIndex)).join("");
-    rightEl.innerHTML = indexed.slice(splitPoint).map(({ item, idx }) => renderizarMiniaturaLocal(item, idx, idx === modalMediaIndex)).join("");
+    if (counterEl) counterEl.textContent = `${modalMediaIndex + 1} / ${modalMediaItems.length}`;
+    if (thumbsEl) {
+        thumbsEl.innerHTML = modalMediaItems
+            .map((item, idx) => renderizarMiniaturaLocal(item, idx, idx === modalMediaIndex))
+            .join("");
+    }
 }
 
 function seleccionarMedioModal(indice) {
@@ -530,24 +529,51 @@ function abrirModalLocalPorId(id) {
     modalMediaIndex = 0;
 
     const wappLink = t.whatsapp ? `https://wa.me/${String(t.whatsapp).replace(/\D/g, "")}` : "#";
-    const bloqueMultimedia = modalMediaItems.length
+    const descLimpia = escaparHtml(limpiarDescripcion(t.description, t.category_name));
+
+    const bloqueGaleria = modalMediaItems.length
         ? `
-            <div class="pt-2 space-y-2">
-                <b class="text-slate-900 block">Fotos y Video:</b>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-                    <div id="modal-local-izq" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
-                    <div class="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
-                        <div id="modal-local-visor-principal" class="h-72 sm:h-[400px] bg-slate-100 flex items-center justify-center overflow-hidden"></div>
-                        <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
-                            <span id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800"></span>
-                            <span id="modal-local-medio-badge" class="shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700"></span>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <div id="modal-local-thumbs" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:max-h-[420px] pb-1 lg:pb-0"></div>
+
+                <div id="modal-local-visor-wrap" class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]">
+                    <div id="modal-local-visor-principal" class="w-full h-full flex items-center justify-center overflow-hidden"></div>
+                </div>
+
+                <div class="lg:col-span-4 flex flex-col justify-between gap-3">
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100 text-[11px]">
+                            <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
+                            <span><b>Tel:</b> ${escaparHtml(t.phone || "")}</span>
+                        </div>
+                        <div class="bg-slate-50/90 p-3.5 rounded-xl border border-slate-100">
+                            <b class="text-slate-900 block mb-1 text-xs">Descripción del Local</b>
+                            <p class="text-slate-600 leading-relaxed text-xs">${descLimpia}</p>
                         </div>
                     </div>
-                    <div id="modal-local-der" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
+
+                    <div class="bg-amber-50/70 border border-amber-200/70 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Descripción de la Foto / Video</span>
+                            <span id="modal-local-medio-counter" class="text-[11px] font-bold text-amber-800"></span>
+                        </div>
+                        <p id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800"></p>
+                    </div>
                 </div>
             </div>
         `
-        : "";
+        : `
+            <div class="space-y-3 text-xs text-slate-700">
+                <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
+                    <span><b>Teléfono:</b> ${escaparHtml(t.phone || "")}</span>
+                </div>
+                <div>
+                    <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
+                    <p class="text-slate-600 leading-relaxed">${descLimpia}</p>
+                </div>
+            </div>
+        `;
 
     const contenido = `
         <div class="bg-slate-900 text-white p-5 rounded-2xl -mt-6 -mx-6 mb-4">
@@ -555,18 +581,10 @@ function abrirModalLocalPorId(id) {
             <h3 class="text-xl font-black text-white mt-1">${escaparHtml(t.name)}</h3>
             <p class="text-xs text-slate-300 mt-0.5">${escaparHtml(t.category_name || "")}</p>
         </div>
-        <div class="space-y-3 text-xs text-slate-700 max-h-[72vh] overflow-y-auto pr-1">
-            <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
-                <span><b>Teléfono:</b> ${escaparHtml(t.phone || "")}</span>
-            </div>
-            <div>
-                <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
-                <p class="text-slate-600 leading-relaxed">${escaparHtml(limpiarDescripcion(t.description, t.category_name))}</p>
-            </div>
-            ${bloqueMultimedia}
+        <div class="max-h-[70vh] overflow-y-auto pr-1">
+            ${bloqueGaleria}
         </div>
-        <div class="mt-6 pt-4 border-t border-slate-100 flex gap-2">
+        <div class="mt-5 pt-4 border-t border-slate-100 flex gap-2">
             ${t.whatsapp ? `<a href="${escaparHtml(wappLink)}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl text-center transition">WhatsApp</a>` : ""}
             <button type="button" onclick="cerrarModalLocal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-5 py-3 rounded-xl transition cursor-pointer">Cerrar</button>
         </div>
