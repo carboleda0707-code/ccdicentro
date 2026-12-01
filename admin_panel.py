@@ -373,7 +373,14 @@ async def panel_admin(request: Request, tab: str = "resumen", error: str = None,
     if conn:
         try:
             with conn.cursor() as cur:
-                cur.execute("SELECT s.*, c.name AS cat_name FROM stores s LEFT JOIN categories c ON s.category_id = c.id ORDER BY s.id DESC;")
+                cur.execute(
+                    """
+                    SELECT s.*, c.name AS cat_name
+                    FROM stores s
+                    LEFT JOIN categories c ON s.category_id = c.id
+                    ORDER BY LOWER(TRIM(s.name)) ASC, s.id ASC;
+                    """
+                )
                 stores = cur.fetchall()
                 cur.execute("SELECT * FROM categories ORDER BY display_order ASC;")
                 categories = cur.fetchall()
