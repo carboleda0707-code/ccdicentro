@@ -30,6 +30,16 @@ function escaparHtml(valor) {
         .replace(/'/g, "&#39;");
 }
 
+function limpiarDescripcion(desc, categoryName) {
+    const raw = String(desc || "").trim();
+    if (!raw || /no especificada en las fuentes/i.test(raw)) {
+        return categoryName
+            ? `Local especializado en ${categoryName} en Centro Comercial Dicentro.`
+            : "Local comercial en Centro Comercial Dicentro.";
+    }
+    return raw;
+}
+
 function limpiarSliders() {
     while (sliderTimers.length > 0) {
         const timerId = sliderTimers.pop();
@@ -168,7 +178,7 @@ async function cargarHeroDesdeEntorno() {
             sideCol.innerHTML = "";
             cfg.side_banners.forEach((banner) => {
                 const card = document.createElement("div");
-                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group";
+                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md group";
 
                 const slidesWrap = document.createElement("div");
                 slidesWrap.className = "absolute inset-0 z-0";
@@ -244,33 +254,39 @@ function renderizarCategoriasHome() {
     `).join("");
 }
 
-function renderizarDirectorio(lista) {
+function renderizarDirectorio(lista, mostrarCategoriaTag = false) {
     const container = document.getElementById("catalog-container");
     if (!container) return;
 
-    container.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
+    container.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 bg-slate-100/90 border border-slate-200/90 rounded-3xl p-4 sm:p-6";
 
     if (lista.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-xs">No se encontraron locales comerciales.</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron locales comerciales.</div>`;
         return;
     }
 
-    container.innerHTML = lista.map((t) => `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md uppercase truncate">${escaparHtml(t.category_name || "")}</span>
-                    <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded shrink-0">Local ${escaparHtml(t.local_number)}</span>
+    container.innerHTML = lista.map((t) => {
+        const descLimpia = escaparHtml(limpiarDescripcion(t.description, t.category_name));
+        const badgeCat = mostrarCategoriaTag
+            ? `<span class="inline-block text-[10px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md uppercase mb-1.5">${escaparHtml(t.category_name || "")}</span>`
+            : "";
+        return `
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs hover:shadow-md transition flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <h3 class="text-sm font-extrabold text-slate-900 line-clamp-1">${escaparHtml(t.name)}</h3>
+                        <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded shrink-0">Local ${escaparHtml(t.local_number)}</span>
+                    </div>
+                    ${badgeCat}
+                    <p class="text-xs text-slate-600 line-clamp-2 mb-3">${descLimpia}</p>
                 </div>
-                <h3 class="text-sm font-extrabold text-slate-900 mb-1 line-clamp-1">${escaparHtml(t.name)}</h3>
-                <p class="text-xs text-slate-600 line-clamp-2 mb-3">${escaparHtml(t.description || "")}</p>
+                <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-500 truncate text-[11px]">${escaparHtml(t.hours || "")}</span>
+                    <button type="button" onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 text-[11px]">Ver Info &gt;</button>
+                </div>
             </div>
-            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                <span class="text-slate-500 truncate text-[11px]">${escaparHtml(t.hours || "")}</span>
-                <button type="button" onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 text-[11px]">Ver Info &gt;</button>
-            </div>
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
 function poblarSelectorSubcategorias() {
@@ -292,11 +308,11 @@ function filtrarDirectorioSubcategoria() {
     if (!select) return;
     const val = select.value || (categorias[0]?.name ?? "");
     if (!val) {
-        renderizarDirectorio([]);
+        renderizarDirectorio([], false);
         return;
     }
     const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase() === val.toLowerCase());
-    renderizarDirectorio(filtradas);
+    renderizarDirectorio(filtradas, false);
 }
 
 function filtrarCategoria(cat) {
@@ -314,7 +330,7 @@ function filtrarCategoria(cat) {
     }
 
     const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase().includes(cat.toLowerCase()));
-    renderizarDirectorio(filtradas);
+    renderizarDirectorio(filtradas, false);
 
     const dir = document.getElementById("directorio");
     if (dir) dir.scrollIntoView({ behavior: "smooth" });
@@ -546,7 +562,7 @@ function abrirModalLocalPorId(id) {
             </div>
             <div>
                 <b class="text-slate-900 block mb-1">Descripción y Productos:</b>
-                <p class="text-slate-600 leading-relaxed">${escaparHtml(t.description || "")}</p>
+                <p class="text-slate-600 leading-relaxed">${escaparHtml(limpiarDescripcion(t.description, t.category_name))}</p>
             </div>
             ${bloqueMultimedia}
         </div>
@@ -588,7 +604,7 @@ function buscarLocal() {
         (t.category_name || "").toLowerCase().includes(q) ||
         (t.local_number || "").toLowerCase().includes(q)
     );
-    renderizarDirectorio(filtrados);
+    renderizarDirectorio(filtrados, true);
     const dir = document.getElementById("directorio");
     if (dir) dir.scrollIntoView({ behavior: "smooth" });
 }
