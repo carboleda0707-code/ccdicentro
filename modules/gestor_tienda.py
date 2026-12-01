@@ -85,6 +85,13 @@ def _extract_captions_from_form(form) -> dict[str, str]:
     return captions
 
 
+def _es_oficina_admin(row: dict) -> bool:
+    slug = str(row.get("cat_slug") or "").strip().lower()
+    cat_name = str(row.get("cat_name") or "").strip().lower()
+    local_num = str(row.get("local_number") or "").strip().lower()
+    return slug in ("oficina", "oficinas") or cat_name in ("oficina", "oficinas") or local_num.startswith("oficina")
+
+
 @router.post("/save")
 async def save_store(
     request: Request,
@@ -408,7 +415,12 @@ def render_tiendas_tab():
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT s.*, c.name AS cat_name FROM stores s LEFT JOIN categories c ON s.category_id = c.id ORDER BY s.id DESC;"
+                    """
+                    SELECT s.*, c.name AS cat_name, c.slug AS cat_slug
+                    FROM stores s
+                    LEFT JOIN categories c ON s.category_id = c.id
+                    ORDER BY LOWER(TRIM(s.name)) ASC, s.id ASC;
+                    """
                 )
                 stores = cur.fetchall()
                 cur.execute("SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY name ASC;")
@@ -427,6 +439,9 @@ def render_tiendas_tab():
     for s in stores:
         sid = int(s["id"])
         scaps = captions_by_store.get(sid, {})
+        is_office = _es_oficina_admin(s)
+        entry_kind = "office" if is_office else "store"
+
         payload_list.append(
             {
                 "id": sid,
@@ -453,14 +468,15 @@ def render_tiendas_tab():
         safe_local = html.escape(str(s.get("local_number") or ""))
         safe_floor = html.escape(str(s.get("floor_level") or ""))
         safe_cat = html.escape(str(s.get("cat_name") or ""))
-        safe_wa = html.escape(str(s.get("whatsapp") or ""))
+        safe_wa = html.escape(str(s.get("whatsapp") or "—"))
         safe_desc = html.escape(str(s.get("description") or ""))
         logo_url = (s.get("logo_url") or "").strip()
 
+        placeholder_icon = "fa-building" if is_office else "fa-store"
         thumb_html = (
             f'<img src="{html.escape(logo_url)}" class="w-9 h-9 rounded-lg object-cover border shrink-0" alt="{safe_name}">'
             if logo_url
-            else '<div class="w-9 h-9 rounded-lg bg-slate-100 border flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid fa-store text-xs"></i></div>'
+            else f'<div class="w-9 h-9 rounded-lg bg-slate-100 border flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid {placeholder_icon} text-xs"></i></div>'
         )
 
         status_badge = (
@@ -469,9 +485,13 @@ def render_tiendas_tab():
             else "<span class='px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap'>Inactiva</span>"
         )
 
+        search_blob = html.escape(
+            f"{s.get('name') or ''} {s.get('local_number') or ''} {s.get('cat_name') or ''} {s.get('whatsapp') or ''}".lower()
+        )
+
         rows_html.append(
             f"""
-            <tr class="border-b border-slate-100 text-xs hover:bg-slate-50/70">
+            <tr data-kind="{entry_kind}" data-search="{search_blob}" class="admin-directory-row border-b border-slate-100 text-xs hover:bg-slate-50/70">
                 <td class="p-3">
                     <div class="flex items-center gap-2.5">
                         {thumb_html}
@@ -483,8 +503,8 @@ def render_tiendas_tab():
                     </div>
                 </td>
                 <td class="p-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap">{safe_cat}</span></td>
-                <td class="p-3 text-slate-600 whitespace-nowrap">{safe_wa}</td>
-                <td class="p-3">{status_badge}</td>
+                <td class="p-3 w-28 max-w-[7rem] text-slate-600 whitespace-nowrap overflow-hidden text-ellipsis" title="{safe_wa}">{safe_wa}</td>
+                <td class="p-3 whitespace-nowrap">{status_badge}</td>
                 <td class="p-3 text-right whitespace-nowrap">
                     <div class="inline-flex items-center justify-end gap-1.5">
                         <button type="button" onclick="openEditStoreModal({sid})" title="Editar tienda"
@@ -597,23 +617,41 @@ def render_tiendas_tab():
         </div>
 
         <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-            <h2 class="text-base font-bold text-slate-900 mb-1">Directorio de Locales</h2>
-            <p class="text-xs text-slate-500 mb-4">Edita o elimina locales directamente desde las acciones.</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 mb-0.5">Directorio de Locales (A - Z)</h2>
+                    <p class="text-xs text-slate-500">Filtra por tipo y edita o elimina registros directamente desde las acciones.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <select id="admin-type-filter" onchange="filterAdminDirectory()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+                        <option value="stores">Tiendas / Locales</option>
+                        <option value="offices">Oficinas</option>
+                        <option value="all">Todos (A - Z)</option>
+                    </select>
+                    <input type="text" id="admin-directory-search" oninput="filterAdminDirectory()" placeholder="Buscar nombre o local..."
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 sm:w-44">
+                </div>
+            </div>
+
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold border-b border-slate-200">
                             <th class="p-3">Local & Marca</th>
                             <th class="p-3">Categoría</th>
-                            <th class="p-3">WhatsApp</th>
+                            <th class="p-3 w-28 max-w-[7rem]">WhatsApp</th>
                             <th class="p-3">Estado</th>
                             <th class="p-3 text-right">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="admin-directory-tbody">
                         {''.join(rows_html)}
                     </tbody>
                 </table>
+                <div id="admin-directory-empty" class="hidden text-center py-8 text-xs text-slate-400">
+                    No hay registros que coincidan con el filtro actual.
+                </div>
             </div>
         </div>
     </div>
@@ -705,6 +743,33 @@ def render_tiendas_tab():
             photo_5: "photo_5",
             video_file: "video_url"
         }};
+
+        function filterAdminDirectory() {{
+            const typeSel = document.getElementById("admin-type-filter");
+            const searchInp = document.getElementById("admin-directory-search");
+            const emptyEl = document.getElementById("admin-directory-empty");
+            const selectedKind = typeSel ? typeSel.value : "stores";
+            const query = (searchInp ? searchInp.value : "").toLowerCase().trim();
+
+            let visibleCount = 0;
+            document.querySelectorAll(".admin-directory-row").forEach(row => {{
+                const rowKind = row.getAttribute("data-kind") || "store";
+                const rowText = row.getAttribute("data-search") || "";
+                const kindMatch = selectedKind === "all" || rowKind === selectedKind;
+                const textMatch = !query || rowText.includes(query);
+                const show = kindMatch && textMatch;
+                row.classList.toggle("hidden", !show);
+                if (show) visibleCount += 1;
+            }});
+
+            if (emptyEl) {{
+                emptyEl.classList.toggle("hidden", visibleCount > 0);
+            }}
+        }}
+
+        document.addEventListener("DOMContentLoaded", () => {{
+            filterAdminDirectory();
+        }});
 
         function openEditStoreModal(storeId) {{
             const store = ADMIN_STORES_DATA.find(item => Number(item.id) === Number(storeId));
