@@ -403,7 +403,7 @@
         let AUDITORIO_RESERVAS = [];
         let AUDITORIO_CAL_DATE = new Date();
         let AUDITORIO_OPEN = false;
-        let currentCatalogView = 'stores'; // 'stores' | 'offices'
+        let currentCatalogView = 'stores';
         let currentCategory = '';
         let currentSearchQuery = '';
         let currentFloor = 'PB';
@@ -468,6 +468,13 @@
             if (digits.startsWith('593')) return digits;
             if (digits.startsWith('0')) return `593${digits.slice(1)}`;
             return `593${digits}`;
+        }
+
+        function esCategoriaOficina(cat) {
+            if (!cat || typeof cat !== 'object') return false;
+            const slug = String(cat.slug || '').toLowerCase().trim();
+            const name = String(cat.name || '').toLowerCase().trim();
+            return ['oficina', 'oficinas'].includes(slug) || ['oficina', 'oficinas'].includes(name);
         }
 
         function esOficinaItem(item) {
@@ -813,15 +820,20 @@
         }
 
         async function cargarCategoriasWeb() {
+            const contenedor = document.getElementById('contenedor-categorias');
+            if (!contenedor) return;
+
             try {
                 const res = await fetch('/api/web/categorias');
                 if (!res.ok) return;
-                CATEGORIES_DATA = await res.json();
-                const contenedor = document.getElementById('contenedor-categorias');
+                const rawCats = await res.json();
+                CATEGORIES_DATA = Array.isArray(rawCats)
+                    ? rawCats.filter(cat => !esCategoriaOficina(cat))
+                    : [];
 
-                if (!Array.isArray(CATEGORIES_DATA) || CATEGORIES_DATA.length === 0) {
+                if (CATEGORIES_DATA.length === 0) {
                     currentCategory = '';
-                    contenedor.innerHTML = '<span class="text-xs text-slate-400">No hay categorías configuradas.</span>';
+                    contenedor.innerHTML = '<span class="text-xs text-slate-400">No hay categorías de tiendas configuradas.</span>';
                     return;
                 }
 
@@ -1329,6 +1341,7 @@
                 });
             } else {
                 filtered = STORES_DATA.filter(store => {
+                    if (esOficinaItem(store)) return false;
                     const matchesSearch = currentSearchQuery
                         ? (
                             (store.name || '').toLowerCase().includes(currentSearchQuery) ||
