@@ -207,26 +207,26 @@
         </section>
     </main>
 
-    <!-- Modal de Detalle de Tienda: Miniaturas Izquierda | Visor Central | Info Arriba + Descripción de Foto Abajo -->
+    <!-- Modal de Detalle de Tienda: Miniaturas Izquierda | Visor Central Acotado | Info Arriba + Descripción de Foto Abajo -->
     <div id="storeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeStoreDetailModal();">
-        <div class="relative bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[92vh] overflow-y-auto p-5 sm:p-7">
+        <div class="relative bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto p-5 sm:p-7">
             <button type="button" onclick="closeStoreDetailModal()" aria-label="Cerrar modal"
                 class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer float-right ml-3">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                <!-- Columna Izquierda: 5 Fotos + Video alineados -->
-                <div id="modal-media-thumbs-col" class="lg:col-span-2 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[540px] pb-1 lg:pb-0 pr-0.5"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch min-w-0">
+                <!-- Columna Izquierda: Miniaturas alineadas -->
+                <div id="modal-media-thumbs-col" class="lg:col-span-2 min-w-0 flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:h-[460px] pb-1 lg:pb-0 pr-0.5"></div>
 
-                <!-- Columna Central: Imagen o Video Principal -->
-                <div id="modal-center-viewer-col" class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]">
-                    <div id="modal-main-viewer" class="w-full h-full flex items-center justify-center overflow-hidden"></div>
+                <!-- Columna Central: Imagen o Video Principal acotado al tamaño central -->
+                <div id="modal-center-viewer-col" class="lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2">
+                    <div id="modal-main-viewer" class="w-full h-full min-w-0 min-h-0 flex items-center justify-center overflow-hidden"></div>
                 </div>
 
                 <!-- Columna Derecha: Info del Local Arriba + Descripción de la Foto Abajo -->
-                <div class="lg:col-span-4 flex flex-col justify-between gap-4 min-h-[480px] lg:min-h-[540px]">
-                    <div class="space-y-3.5">
+                <div class="lg:col-span-4 min-w-0 min-h-0 lg:h-[460px] flex flex-col justify-between gap-4">
+                    <div class="space-y-3 min-w-0 overflow-y-auto pr-1">
                         <div class="flex flex-wrap items-center gap-1.5 pr-8">
                             <span id="modal-store-category" class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/70 px-2.5 py-1 rounded-md"></span>
                             <span id="modal-store-local" class="text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md"></span>
@@ -244,13 +244,13 @@
                         </div>
                     </div>
 
-                    <div class="space-y-3 pt-2 border-t border-slate-100">
+                    <div class="space-y-3 pt-2 border-t border-slate-100 shrink-0">
                         <div id="modal-photo-caption-box" class="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3.5">
                             <div class="flex items-center justify-between gap-2 mb-1">
                                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Detalle de la Toma</span>
                                 <span id="modal-media-counter" class="text-[11px] font-bold text-amber-800"></span>
                             </div>
-                            <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug"></p>
+                            <p id="modal-active-media-caption" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug line-clamp-2"></p>
                         </div>
 
                         <div class="flex items-center gap-2.5">
@@ -674,7 +674,7 @@
             const previewThumb = item.type === 'video'
                 ? `
                     <div class="relative w-full h-14 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
-                        <video src="${escapeHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
+                        <video src="${escapeHtml(item.url)}#t=0.5" muted preload="metadata" class="max-w-full max-h-full w-full h-full object-cover opacity-75"></video>
                         <span class="absolute inset-0 flex items-center justify-center bg-slate-950/35">
                             <span class="w-6 h-6 rounded-full bg-brand-gold text-white flex items-center justify-center shadow">
                                 <i class="fa-solid fa-play text-[10px] ml-0.5"></i>
@@ -684,7 +684,7 @@
                 `
                 : `
                     <div class="w-full h-14 rounded-lg overflow-hidden bg-slate-100">
-                        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption)}" class="w-full h-full object-cover">
+                        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption)}" class="max-w-full max-h-full w-full h-full object-cover">
                     </div>
                 `;
 
@@ -709,23 +709,23 @@
 
             if (!ACTIVE_STORE_MEDIA.length) {
                 thumbsCol.classList.add('hidden');
-                centerCol.className = 'lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[260px]';
+                centerCol.className = 'lg:col-span-8 min-w-0 min-h-0 h-[280px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-4';
                 viewerEl.innerHTML = `<div class="text-center text-slate-400 text-xs px-4">Este local no tiene fotos ni video cargados.</div>`;
                 if (captionBox) captionBox.classList.add('hidden');
                 return;
             }
 
             thumbsCol.classList.remove('hidden');
-            centerCol.className = 'lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]';
             if (captionBox) captionBox.classList.remove('hidden');
 
             const current = ACTIVE_STORE_MEDIA[ACTIVE_MEDIA_INDEX] || ACTIVE_STORE_MEDIA[0];
 
             if (current.type === 'video') {
-                centerCol.className = 'lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center min-h-[300px] sm:min-h-[480px] lg:min-h-[540px]';
-                viewerEl.innerHTML = `<video id="modal-active-video" src="${escapeHtml(current.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
+                centerCol.className = 'lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center p-2';
+                viewerEl.innerHTML = `<video id="modal-active-video" src="${escapeHtml(current.url)}" controls autoplay playsinline class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl"></video>`;
             } else {
-                viewerEl.innerHTML = `<img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.caption)}" class="w-full h-full object-contain">`;
+                centerCol.className = 'lg:col-span-6 min-w-0 min-h-0 h-[320px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2';
+                viewerEl.innerHTML = `<img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.caption)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl">`;
             }
 
             if (captionEl) captionEl.textContent = current.caption;

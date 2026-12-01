@@ -465,7 +465,7 @@ function renderizarMiniaturaLocal(item, idx, isSelected) {
     const thumbVisual = item.type === "video"
         ? `
             <div class="relative w-full h-14 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
-                <video src="${escaparHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
+                <video src="${escaparHtml(item.url)}#t=0.5" muted preload="metadata" class="max-w-full max-h-full w-full h-full object-cover opacity-75"></video>
                 <span class="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center shadow absolute">
                     <i class="fa-solid fa-play text-[9px] ml-0.5"></i>
                 </span>
@@ -473,7 +473,7 @@ function renderizarMiniaturaLocal(item, idx, isSelected) {
         `
         : `
             <div class="w-full h-14 rounded-lg overflow-hidden bg-slate-100">
-                <img src="${escaparHtml(item.url)}" alt="${escaparHtml(item.caption)}" class="w-full h-full object-cover">
+                <img src="${escaparHtml(item.url)}" alt="${escaparHtml(item.caption)}" class="max-w-full max-h-full w-full h-full object-cover">
             </div>
         `;
 
@@ -497,11 +497,11 @@ function renderizarEscenarioMedioModal() {
     const actual = modalMediaItems[modalMediaIndex] || modalMediaItems[0];
 
     if (actual.type === "video") {
-        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]";
-        visorEl.innerHTML = `<video id="modal-local-video-activo" src="${escaparHtml(actual.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
+        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 min-w-0 min-h-0 h-[280px] sm:h-[400px] rounded-2xl border border-slate-200 bg-slate-950 overflow-hidden flex items-center justify-center p-2";
+        visorEl.innerHTML = `<video id="modal-local-video-activo" src="${escaparHtml(actual.url)}" controls autoplay playsinline class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl"></video>`;
     } else {
-        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]";
-        visorEl.innerHTML = `<img src="${escaparHtml(actual.url)}" alt="${escaparHtml(actual.caption)}" class="w-full h-full object-contain">`;
+        if (visorWrapEl) visorWrapEl.className = "lg:col-span-6 min-w-0 min-h-0 h-[280px] sm:h-[400px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2";
+        visorEl.innerHTML = `<img src="${escaparHtml(actual.url)}" alt="${escaparHtml(actual.caption)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl">`;
     }
 
     if (captionEl) captionEl.textContent = actual.caption;
@@ -533,15 +533,15 @@ function abrirModalLocalPorId(id) {
 
     const bloqueGaleria = modalMediaItems.length
         ? `
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                <div id="modal-local-thumbs" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:max-h-[420px] pb-1 lg:pb-0"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch min-w-0">
+                <div id="modal-local-thumbs" class="lg:col-span-2 min-w-0 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto lg:h-[400px] pb-1 lg:pb-0"></div>
 
-                <div id="modal-local-visor-wrap" class="lg:col-span-6 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[420px]">
-                    <div id="modal-local-visor-principal" class="w-full h-full flex items-center justify-center overflow-hidden"></div>
+                <div id="modal-local-visor-wrap" class="lg:col-span-6 min-w-0 min-h-0 h-[280px] sm:h-[400px] rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2">
+                    <div id="modal-local-visor-principal" class="w-full h-full min-w-0 min-h-0 flex items-center justify-center overflow-hidden"></div>
                 </div>
 
-                <div class="lg:col-span-4 flex flex-col justify-between gap-3">
-                    <div class="space-y-2.5">
+                <div class="lg:col-span-4 min-w-0 min-h-0 lg:h-[400px] flex flex-col justify-between gap-3">
+                    <div class="space-y-2.5 overflow-y-auto pr-1">
                         <div class="flex flex-wrap justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100 text-[11px]">
                             <span><b>Horario:</b> ${escaparHtml(t.hours || "")}</span>
                             <span><b>Tel:</b> ${escaparHtml(t.phone || "")}</span>
@@ -552,12 +552,12 @@ function abrirModalLocalPorId(id) {
                         </div>
                     </div>
 
-                    <div class="bg-amber-50/70 border border-amber-200/70 rounded-xl p-3">
+                    <div class="bg-amber-50/70 border border-amber-200/70 rounded-xl p-3 shrink-0">
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Descripción de la Foto / Video</span>
                             <span id="modal-local-medio-counter" class="text-[11px] font-bold text-amber-800"></span>
                         </div>
-                        <p id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800"></p>
+                        <p id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800 line-clamp-2"></p>
                     </div>
                 </div>
             </div>
