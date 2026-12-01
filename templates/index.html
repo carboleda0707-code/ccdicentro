@@ -151,7 +151,7 @@
             </div>
         </section>
 
-        <section id="directorio" class="pt-3 pb-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <section id="directorio" class="pt-3 pb-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
                 <div>
                     <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo por Categoría</span>
@@ -181,28 +181,28 @@
             </div>
         </section>
 
-        <!-- Sección Auditorio: Ubicada encima de la sección de mapa; calendario plegado hasta que el cliente lo despliegue -->
-        <section id="auditorio" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-7 shadow-2xs">
+        <!-- Sección Auditorio: Fondo anaranjado continuo pegado al cierre de locales y al inicio del mapa -->
+        <section id="auditorio" class="w-full bg-gradient-to-r from-amber-600 to-orange-500 py-7 border-t border-amber-500/40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <span id="auditorio-badge" class="text-xs font-bold text-brand-gold uppercase tracking-widest">Eventos y Conferencias</span>
-                        <h2 id="auditorio-title" class="text-2xl sm:text-3xl font-extrabold text-brand-navy mt-1">Auditorio Centro Comercial Dicentro</h2>
-                        <p id="auditorio-subtitle" class="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">Consulta disponibilidad y eventos programados del auditorio.</p>
+                        <span id="auditorio-badge" class="inline-block text-[11px] font-extrabold text-amber-950 bg-white/90 px-2.5 py-0.5 rounded-md uppercase tracking-widest">Eventos y Conferencias</span>
+                        <h2 id="auditorio-title" class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5 drop-shadow-2xs">Auditorio Centro Comercial Dicentro</h2>
+                        <p id="auditorio-subtitle" class="text-xs sm:text-sm text-amber-50 mt-1 max-w-2xl">Consulta disponibilidad y eventos programados del auditorio.</p>
                         <div id="auditorio-specs" class="flex flex-wrap gap-2 mt-3"></div>
                     </div>
 
                     <button type="button" id="btn-toggle-auditorio" onclick="toggleCalendarioAuditorio()" aria-expanded="false"
-                        class="shrink-0 inline-flex items-center justify-center gap-2 bg-brand-navy hover:bg-brand-gold text-white font-bold text-xs px-5 py-3 rounded-xl shadow-sm transition cursor-pointer">
-                        <i class="fa-regular fa-calendar-days"></i>
+                        class="shrink-0 inline-flex items-center justify-center gap-2 bg-brand-navy hover:bg-slate-800 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-md transition cursor-pointer">
+                        <i class="fa-regular fa-calendar-days text-amber-400"></i>
                         <span id="btn-toggle-auditorio-text">Ver Calendario</span>
                         <i id="btn-toggle-auditorio-icon" class="fa-solid fa-chevron-down text-[11px] transition-transform"></i>
                     </button>
                 </div>
 
-                <div id="auditorio-panel" class="hidden mt-6 pt-6 border-t border-slate-200/80">
+                <div id="auditorio-panel" class="hidden mt-6 pt-6 border-t border-white/25">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <div class="lg:col-span-7 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5">
+                        <div class="lg:col-span-7 bg-white border border-amber-200/80 rounded-2xl p-4 sm:p-5 shadow-md">
                             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                                 <div>
                                     <h3 id="auditorio-cal-month-label" class="text-base sm:text-lg font-extrabold text-brand-navy capitalize"></h3>
@@ -219,11 +219,11 @@
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <button type="button" onclick="cambiarMesAuditorio(-1)" aria-label="Mes anterior"
-                                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                        class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid fa-chevron-left text-xs"></i>
                                     </button>
                                     <button type="button" onclick="cambiarMesAuditorio(1)" aria-label="Mes siguiente"
-                                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                        class="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid fa-chevron-right text-xs"></i>
                                     </button>
                                 </div>
@@ -233,10 +233,10 @@
                             <div id="auditorio-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
                         </div>
 
-                        <div class="lg:col-span-5 bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3">
+                        <div class="lg:col-span-5 bg-white border border-amber-200/80 rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
                             <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                                 <h3 class="text-sm sm:text-base font-extrabold text-brand-navy">Eventos del Mes</h3>
-                                <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">0</span>
+                                <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">0</span>
                             </div>
                             <div id="auditorio-events-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
                         </div>
@@ -803,9 +803,9 @@
                 specsEl.innerHTML = specs.map((item) => {
                     const label = typeof item === 'string' ? item : (item?.label || item?.name || '');
                     const icon = typeof item === 'object' && item?.icon
-                        ? `<i class="fa-solid ${escapeHtml(item.icon)} text-brand-gold"></i>`
+                        ? `<i class="fa-solid ${escapeHtml(item.icon)} text-amber-200"></i>`
                         : '';
-                    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1 rounded-xl">${icon}<span>${escapeHtml(label)}</span></span>`;
+                    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 text-white border border-white/25 px-3 py-1 rounded-xl">${icon}<span>${escapeHtml(label)}</span></span>`;
                 }).join('');
             }
         }
@@ -897,7 +897,7 @@
             if (countEl) countEl.textContent = String(eventosMes.length);
 
             if (eventosMes.length === 0) {
-                listEl.innerHTML = `<div class="bg-white border border-slate-200/80 rounded-2xl p-6 text-center text-xs text-slate-400">No hay eventos registrados en este mes.</div>`;
+                listEl.innerHTML = `<div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 text-center text-xs text-slate-400">No hay eventos registrados en este mes.</div>`;
                 return;
             }
 
@@ -913,7 +913,7 @@
                 const rango = fechaFin && fechaFin !== fechaInicio ? `${fechaInicio} - ${fechaFin}` : fechaInicio;
 
                 return `
-                    <article class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs flex gap-3.5 items-start">
+                    <article class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs flex gap-3.5 items-start">
                         ${afiche ? `<img src="${escapeHtml(afiche)}" alt="${titulo}" class="w-16 h-20 rounded-xl object-cover shrink-0 bg-slate-100 border border-slate-200">` : ''}
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center justify-between gap-2">
