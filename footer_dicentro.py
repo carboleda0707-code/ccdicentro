@@ -257,7 +257,7 @@ def render_footer_dicentro() -> str:
         </div>
         """
 
-    serialized_legal = json.dumps(legal_items, ensure_ascii=False)
+    serialized_legal = json.dumps(legal_items, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""
     <footer id="contacto" class="bg-[#080d1a] text-slate-300 border-t border-slate-800/80 w-full mt-auto">
@@ -271,25 +271,26 @@ def render_footer_dicentro() -> str:
         <div class="bg-white text-slate-800 rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl p-6 space-y-4">
             <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <h3 id="dicentro-footer-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900"></h3>
-                <button type="button" onclick="closeDicentroFooterModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                <button type="button" onclick="closeDicentroFooterModal()" aria-label="Cerrar" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
             <div id="dicentro-footer-modal-body" class="text-xs sm:text-sm text-slate-600 space-y-2.5 leading-relaxed max-h-[60vh] overflow-y-auto"></div>
             <div class="flex justify-end pt-2">
-                <button type="button" onclick="closeDicentroFooterModal()" class="bg-slate-900 hover:bg-amber-600 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition cursor-pointer"></button>
+                <button type="button" onclick="closeDicentroFooterModal()" class="bg-slate-900 hover:bg-amber-600 text-white font-bold text-xs px-5 py-2.5 rounded-xl transition cursor-pointer">Cerrar</button>
             </div>
         </div>
     </div>
 
     <script>
-        const __DICENTRO_FOOTER_LEGAL__ = {serialized_legal};
+        window.__DICENTRO_FOOTER_LEGAL__ = {serialized_legal};
 
         function openDicentroFooterModal(index) {{
             const modal = document.getElementById("dicentroFooterModal");
             const titleEl = document.getElementById("dicentro-footer-modal-title");
             const bodyEl = document.getElementById("dicentro-footer-modal-body");
-            const item = __DICENTRO_FOOTER_LEGAL__[index];
+            const list = window.__DICENTRO_FOOTER_LEGAL__ || [];
+            const item = list[index];
             if (!item || !modal || !titleEl || !bodyEl) return;
 
             titleEl.textContent = item.title || "";
