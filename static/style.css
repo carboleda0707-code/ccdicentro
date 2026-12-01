@@ -2,8 +2,6 @@
 
 html, body {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    max-width: 100%;
-    overflow-x: clip;
 }
 
 :root {
@@ -13,9 +11,6 @@ html, body {
     --brand-dark: #1E293B;
     --brand-slate: #334155;
     --brand-light-bg: #F8FAFC;
-    --hero-grid-cols: 1.3fr 1fr;
-    --side-grid-cols: repeat(2, minmax(0, 1fr));
-    --side-grid-rows: repeat(2, minmax(222px, 1fr));
 }
 
 ::-webkit-scrollbar {
@@ -72,36 +67,34 @@ html, body {
     cursor: pointer;
 }
 
+/* 2 columnas principales en desktop; derecha en 2 filas x 2 columnas */
 .dicentro-hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     gap: 1rem;
     align-items: stretch;
-    width: 100%;
 }
 
 @media (min-width: 1024px) {
     .dicentro-hero-grid {
-        grid-template-columns: var(--hero-grid-cols);
+        grid-template-columns: 1.25fr 1fr;
     }
 }
 
 .dicentro-hero-left {
     min-height: 460px;
-    min-width: 0;
 }
 
 .dicentro-hero-right {
     display: grid;
-    grid-template-columns: var(--side-grid-cols);
-    grid-template-rows: var(--side-grid-rows);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(222px, 1fr));
     gap: 1rem;
-    min-width: 0;
 }
 
 @media (max-width: 639px) {
     .dicentro-hero-right {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: 1fr;
         grid-template-rows: auto;
     }
 }
