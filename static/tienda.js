@@ -168,7 +168,7 @@ async function cargarHeroDesdeEntorno() {
             sideCol.innerHTML = "";
             cfg.side_banners.forEach((banner) => {
                 const card = document.createElement("div");
-                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md group";
+                card.className = "relative overflow-hidden rounded-2xl min-h-[210px] bg-slate-900 text-white flex flex-col justify-between p-4 shadow-md border border-slate-700/60 group";
 
                 const slidesWrap = document.createElement("div");
                 slidesWrap.className = "absolute inset-0 z-0";
@@ -218,8 +218,8 @@ async function cargarDatos() {
             : [];
 
         renderizarCategoriasHome();
-        renderizarDirectorio(tiendas);
         poblarSelectorSubcategorias();
+        filtrarDirectorioSubcategoria();
         renderizarPlanoMapa(plantaActual);
     } catch (e) {
         console.error("Error cargando datos:", e);
@@ -248,24 +248,26 @@ function renderizarDirectorio(lista) {
     const container = document.getElementById("catalog-container");
     if (!container) return;
 
+    container.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
+
     if (lista.length === 0) {
         container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-xs">No se encontraron locales comerciales.</div>`;
         return;
     }
 
     container.innerHTML = lista.map((t) => `
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2.5 py-1 rounded-md uppercase">${escaparHtml(t.category_name || "")}</span>
+                    <span class="text-[10px] font-extrabold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md uppercase truncate">${escaparHtml(t.category_name || "")}</span>
                     <span class="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded shrink-0">Local ${escaparHtml(t.local_number)}</span>
                 </div>
-                <h3 class="text-base font-extrabold text-slate-900 mb-1">${escaparHtml(t.name)}</h3>
+                <h3 class="text-sm font-extrabold text-slate-900 mb-1 line-clamp-1">${escaparHtml(t.name)}</h3>
                 <p class="text-xs text-slate-600 line-clamp-2 mb-3">${escaparHtml(t.description || "")}</p>
             </div>
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                <span class="text-slate-500 truncate">${escaparHtml(t.hours || "")}</span>
-                <button type="button" onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">Ver Info &gt;</button>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500 truncate text-[11px]">${escaparHtml(t.hours || "")}</span>
+                <button type="button" onclick="abrirModalLocalPorId(${t.id})" class="bg-slate-900 hover:bg-amber-600 text-white font-bold px-2.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 text-[11px]">Ver Info &gt;</button>
             </div>
         </div>
     `).join("");
@@ -275,23 +277,26 @@ function poblarSelectorSubcategorias() {
     const select = document.getElementById("filtro-subcategoria");
     if (!select) return;
 
-    let html = `<option value="TODOS">Todos los Locales</option>`;
-    categorias.forEach((c) => {
-        html += `<option value="${escaparHtml(c.name)}">${escaparHtml(c.name)}</option>`;
-    });
-    select.innerHTML = html;
+    if (!Array.isArray(categorias) || categorias.length === 0) {
+        select.innerHTML = `<option value="">Sin categorías</option>`;
+        return;
+    }
+
+    select.innerHTML = categorias.map((c) => (
+        `<option value="${escaparHtml(c.name)}">${escaparHtml(c.name)}</option>`
+    )).join("");
 }
 
 function filtrarDirectorioSubcategoria() {
     const select = document.getElementById("filtro-subcategoria");
     if (!select) return;
-    const val = select.value;
-    if (val === "TODOS") {
-        renderizarDirectorio(tiendas);
-    } else {
-        const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase() === val.toLowerCase());
-        renderizarDirectorio(filtradas);
+    const val = select.value || (categorias[0]?.name ?? "");
+    if (!val) {
+        renderizarDirectorio([]);
+        return;
     }
+    const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase() === val.toLowerCase());
+    renderizarDirectorio(filtradas);
 }
 
 function filtrarCategoria(cat) {
@@ -302,8 +307,14 @@ function filtrarCategoria(cat) {
     if (vista) vista.style.display = "none";
     if (barra) barra.style.display = "block";
 
+    const select = document.getElementById("filtro-subcategoria");
+    const match = categorias.find((c) => (c.name || "").toLowerCase().includes(cat.toLowerCase()));
+    if (select && match) {
+        select.value = match.name;
+    }
+
     const filtradas = tiendas.filter((t) => (t.category_name || "").toLowerCase().includes(cat.toLowerCase()));
-    renderizarDirectorio(filtradas.length > 0 ? filtradas : tiendas);
+    renderizarDirectorio(filtradas);
 
     const dir = document.getElementById("directorio");
     if (dir) dir.scrollIntoView({ behavior: "smooth" });
@@ -430,56 +441,61 @@ function construirMediosLocal(t) {
     return items;
 }
 
+function renderizarMiniaturaLocal(item, idx, isSelected) {
+    const borderCls = isSelected
+        ? "border-amber-600 ring-2 ring-amber-500/25 bg-amber-50/40"
+        : "border-slate-200 hover:border-slate-300 bg-white";
+
+    const thumbVisual = item.type === "video"
+        ? `
+            <div class="relative w-full h-14 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
+                <video src="${escaparHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
+                <span class="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center shadow absolute">
+                    <i class="fa-solid fa-play text-[9px] ml-0.5"></i>
+                </span>
+            </div>
+        `
+        : `
+            <div class="w-full h-14 rounded-lg overflow-hidden bg-slate-100">
+                <img src="${escaparHtml(item.url)}" alt="${escaparHtml(item.caption)}" class="w-full h-full object-cover">
+            </div>
+        `;
+
+    return `
+        <button type="button" onclick="seleccionarMedioModal(${idx})"
+            class="w-28 sm:w-32 lg:w-full shrink-0 text-left p-1.5 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
+            ${thumbVisual}
+            <p class="text-[10px] font-semibold text-slate-700 line-clamp-1">${escaparHtml(item.caption)}</p>
+        </button>
+    `;
+}
+
 function renderizarEscenarioMedioModal() {
     const visorEl = document.getElementById("modal-local-visor-principal");
-    const thumbsEl = document.getElementById("modal-local-miniaturas");
+    const leftEl = document.getElementById("modal-local-izq");
+    const rightEl = document.getElementById("modal-local-der");
     const captionEl = document.getElementById("modal-local-medio-caption");
     const badgeEl = document.getElementById("modal-local-medio-badge");
-    if (!visorEl || !thumbsEl || !modalMediaItems.length) return;
+    if (!visorEl || !leftEl || !rightEl || !modalMediaItems.length) return;
 
     const actual = modalMediaItems[modalMediaIndex] || modalMediaItems[0];
 
     if (actual.type === "video") {
-        visorEl.className = "h-72 sm:h-96 bg-slate-950 flex items-center justify-center overflow-hidden";
+        visorEl.className = "h-72 sm:h-[400px] bg-slate-950 flex items-center justify-center overflow-hidden";
         visorEl.innerHTML = `<video id="modal-local-video-activo" src="${escaparHtml(actual.url)}" controls autoplay playsinline class="w-full h-full object-contain"></video>`;
         if (badgeEl) badgeEl.textContent = "Video";
     } else {
-        visorEl.className = "h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden";
+        visorEl.className = "h-72 sm:h-[400px] bg-slate-100 flex items-center justify-center overflow-hidden";
         visorEl.innerHTML = `<img src="${escaparHtml(actual.url)}" alt="${escaparHtml(actual.caption)}" class="w-full h-full object-contain">`;
         if (badgeEl) badgeEl.textContent = "Foto";
     }
 
     if (captionEl) captionEl.textContent = actual.caption;
 
-    thumbsEl.innerHTML = modalMediaItems.map((item, idx) => {
-        const activa = idx === modalMediaIndex;
-        const borderCls = activa
-            ? "border-amber-600 ring-2 ring-amber-500/25 bg-amber-50/40"
-            : "border-slate-200 hover:border-slate-300 bg-white";
-
-        const thumbVisual = item.type === "video"
-            ? `
-                <div class="relative w-full h-16 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center text-white">
-                    <video src="${escaparHtml(item.url)}#t=0.5" muted preload="metadata" class="w-full h-full object-cover opacity-75"></video>
-                    <span class="w-7 h-7 rounded-full bg-amber-600 text-white flex items-center justify-center shadow absolute">
-                        <i class="fa-solid fa-play text-[10px] ml-0.5"></i>
-                    </span>
-                </div>
-            `
-            : `
-                <div class="w-full h-16 rounded-lg overflow-hidden bg-slate-100">
-                    <img src="${escaparHtml(item.url)}" alt="${escaparHtml(item.caption)}" class="w-full h-full object-cover">
-                </div>
-            `;
-
-        return `
-            <button type="button" onclick="seleccionarMedioModal(${idx})"
-                class="w-36 sm:w-40 lg:w-full shrink-0 text-left p-2 rounded-xl border ${borderCls} transition cursor-pointer space-y-1">
-                ${thumbVisual}
-                <p class="text-[11px] font-semibold text-slate-700 line-clamp-1">${escaparHtml(item.caption)}</p>
-            </button>
-        `;
-    }).join("");
+    const indexed = modalMediaItems.map((item, idx) => ({ item, idx }));
+    const splitPoint = Math.ceil(indexed.length / 2);
+    leftEl.innerHTML = indexed.slice(0, splitPoint).map(({ item, idx }) => renderizarMiniaturaLocal(item, idx, idx === modalMediaIndex)).join("");
+    rightEl.innerHTML = indexed.slice(splitPoint).map(({ item, idx }) => renderizarMiniaturaLocal(item, idx, idx === modalMediaIndex)).join("");
 }
 
 function seleccionarMedioModal(indice) {
@@ -502,15 +518,16 @@ function abrirModalLocalPorId(id) {
         ? `
             <div class="pt-2 space-y-2">
                 <b class="text-slate-900 block">Fotos y Video:</b>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-                    <div class="lg:col-span-9 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
-                        <div id="modal-local-visor-principal" class="h-72 sm:h-96 bg-slate-100 flex items-center justify-center overflow-hidden"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                    <div id="modal-local-izq" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
+                    <div class="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden">
+                        <div id="modal-local-visor-principal" class="h-72 sm:h-[400px] bg-slate-100 flex items-center justify-center overflow-hidden"></div>
                         <div class="px-3.5 py-2.5 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
                             <span id="modal-local-medio-caption" class="text-xs font-semibold text-slate-800"></span>
                             <span id="modal-local-medio-badge" class="shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700"></span>
                         </div>
                     </div>
-                    <div id="modal-local-miniaturas" class="lg:col-span-3 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[430px] lg:overflow-y-auto pb-1 lg:pb-0"></div>
+                    <div id="modal-local-der" class="lg:col-span-2 flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0"></div>
                 </div>
             </div>
         `
@@ -559,14 +576,17 @@ function buscarLocal() {
     const input = document.getElementById("input-busqueda");
     if (!input) return;
     const q = input.value.toLowerCase();
+
     if (!q.trim()) {
-        renderizarDirectorio(tiendas);
+        filtrarDirectorioSubcategoria();
         return;
     }
+
     const filtrados = tiendas.filter((t) =>
-        t.name.toLowerCase().includes(q) ||
+        (t.name || "").toLowerCase().includes(q) ||
         (t.description || "").toLowerCase().includes(q) ||
-        t.local_number.toLowerCase().includes(q)
+        (t.category_name || "").toLowerCase().includes(q) ||
+        (t.local_number || "").toLowerCase().includes(q)
     );
     renderizarDirectorio(filtrados);
     const dir = document.getElementById("directorio");
