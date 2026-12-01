@@ -2,10 +2,15 @@ const API_TIENDAS = "/api/web/tiendas";
 const API_CATEGORIAS = "/api/web/categorias";
 const API_PROMOS = "/api/web/promociones";
 const API_HERO_LAYOUT = "/api/web/hero-layout";
+const API_AUDITORIO = "/api/web/auditorio";
+const API_AUDITORIO_RESERVAS = "/api/web/auditorio/reservas";
 
 let tiendas = [];
 let categorias = [];
 let promociones = [];
+let auditorioInfo = null;
+let reservasAuditorio = [];
+let fechaCalendarioAuditorio = new Date();
 let plantaActual = "Planta Baja";
 const sliderTimers = [];
 let modalMediaItems = [];
@@ -18,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 async function inicializarDicentro() {
     await cargarHeroDesdeEntorno();
     await cargarDatos();
+    await cargarAuditorioPublico();
     irAInicio();
 }
 
@@ -234,6 +240,212 @@ async function cargarDatos() {
     } catch (e) {
         console.error("Error cargando datos:", e);
     }
+}
+
+/* --- Auditorio: Calendario Mensual y Eventos --- */
+function normalizarDiaIso(valor) {
+    if (!valor) return "";
+    const match = String(valor).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+    const d = new Date(valor);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function expandirDiasEvento(inicioStr, finStr) {
+    const inicio = normalizarDiaIso(inicioStr);
+    const fin = normalizarDiaIso(finStr || inicioStr);
+    if (!inicio) return [];
+    const dias = [];
+    const cursor = new Date(`${inicio}T00:00:00`);
+    const limite = new Date(`${fin || inicio}T00:00:00`);
+    if (Number.isNaN(cursor.getTime()) || Number.isNaN(limite.getTime())) return [inicio];
+    let guard = 0;
+    while (cursor <= limite && guard < 366) {
+        dias.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`);
+        cursor.setDate(cursor.getDate() + 1);
+        guard += 1;
+    }
+    return dias;
+}
+
+async function cargarAuditorioPublico() {
+    try {
+        const [resInfo, resReservas] = await Promise.allSettled([
+            fetch(API_AUDITORIO),
+            fetch(API_AUDITORIO_RESERVAS)
+        ]);
+
+        auditorioInfo = resInfo.status === "fulfilled" && resInfo.value.ok
+            ? await resInfo.value.json()
+            : null;
+
+        const rawReservas = resReservas.status === "fulfilled" && resReservas.value.ok
+            ? await resReservas.value.json()
+            : [];
+
+        reservasAuditorio = Array.isArray(rawReservas)
+            ? rawReservas
+            : (Array.isArray(rawReservas?.items) ? rawReservas.items : []);
+
+        renderizarInfoAuditorio();
+        renderizarCalendarioAuditorio();
+        renderizarEventosAuditorio();
+    } catch (e) {
+        console.error("Error cargando auditorio:", e);
+    }
+}
+
+function renderizarInfoAuditorio() {
+    if (!auditorioInfo) return;
+    const badgeEl = document.getElementById("auditorio-badge");
+    const titleEl = document.getElementById("auditorio-title");
+    const subEl = document.getElementById("auditorio-subtitle");
+    const specsEl = document.getElementById("auditorio-specs");
+
+    if (badgeEl && auditorioInfo.badge_text) badgeEl.textContent = auditorioInfo.badge_text;
+    if (titleEl && (auditorioInfo.title || auditorioInfo.name)) {
+        titleEl.textContent = auditorioInfo.title || auditorioInfo.name;
+    }
+    if (subEl && (auditorioInfo.description || auditorioInfo.subtitle)) {
+        subEl.textContent = auditorioInfo.description || auditorioInfo.subtitle;
+    }
+
+    const specs = Array.isArray(auditorioInfo.amenities)
+        ? auditorioInfo.amenities
+        : (Array.isArray(auditorioInfo.features) ? auditorioInfo.features : []);
+
+    if (specsEl && specs.length > 0) {
+        specsEl.innerHTML = specs.map((item) => {
+            const label = typeof item === "string" ? item : (item?.label || item?.name || "");
+            const icon = typeof item === "object" && item?.icon
+                ? `<i class="fa-solid ${escaparHtml(item.icon)} text-amber-600"></i>`
+                : "";
+            return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl">${icon}<span>${escaparHtml(label)}</span></span>`;
+        }).join("");
+    }
+}
+
+function cambiarMesAuditorio(delta) {
+    fechaCalendarioAuditorio = new Date(
+        fechaCalendarioAuditorio.getFullYear(),
+        fechaCalendarioAuditorio.getMonth() + delta,
+        1
+    );
+    renderizarCalendarioAuditorio();
+    renderizarEventosAuditorio();
+}
+
+function renderizarCalendarioAuditorio() {
+    const monthLabel = document.getElementById("auditorio-cal-month-label");
+    const weekdaysEl = document.getElementById("auditorio-weekdays");
+    const gridEl = document.getElementById("auditorio-calendar-grid");
+    if (!gridEl) return;
+
+    const year = fechaCalendarioAuditorio.getFullYear();
+    const month = fechaCalendarioAuditorio.getMonth();
+
+    if (monthLabel) {
+        monthLabel.textContent = fechaCalendarioAuditorio.toLocaleDateString("es-EC", {
+            month: "long",
+            year: "numeric"
+        });
+    }
+
+    if (weekdaysEl && !weekdaysEl.children.length) {
+        const days = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+        weekdaysEl.innerHTML = days.map((d) => `<div>${d}</div>`).join("");
+    }
+
+    const mapaOcupacion = new Map();
+    reservasAuditorio.forEach((ev) => {
+        const start = ev.start_date || ev.fecha_inicio || ev.date || ev.fecha;
+        const end = ev.end_date || ev.fecha_fin || start;
+        expandirDiasEvento(start, end).forEach((dia) => {
+            if (!mapaOcupacion.has(dia)) mapaOcupacion.set(dia, []);
+            mapaOcupacion.get(dia).push(ev);
+        });
+    });
+
+    const firstDayIdx = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    let html = Array.from({ length: firstDayIdx }, () => `<div class="h-14 rounded-xl bg-transparent"></div>`).join("");
+    for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const eventosDia = mapaOcupacion.get(iso) || [];
+        const ocupado = eventosDia.length > 0;
+        const cls = ocupado
+            ? "bg-amber-500/15 border-amber-500/60 text-amber-950 font-extrabold"
+            : "bg-emerald-500/10 border-emerald-500/40 text-emerald-900 font-semibold";
+        const resumen = ocupado
+            ? escaparHtml(eventosDia.map((e) => e.title || e.titulo_evento || "Reservado").join(" / "))
+            : "Disponible";
+
+        html += `
+            <div class="h-14 rounded-xl border ${cls} p-1.5 flex flex-col justify-between text-left transition">
+                <div class="flex items-center justify-between text-xs">
+                    <span>${day}</span>
+                    <span class="w-1.5 h-1.5 rounded-full ${ocupado ? "bg-amber-600" : "bg-emerald-600"}"></span>
+                </div>
+                <span class="text-[9px] leading-tight line-clamp-1 ${ocupado ? "text-amber-900" : "text-emerald-800/80"}">${resumen}</span>
+            </div>
+        `;
+    }
+    gridEl.innerHTML = html;
+}
+
+function renderizarEventosAuditorio() {
+    const listEl = document.getElementById("auditorio-events-list");
+    const countEl = document.getElementById("auditorio-events-count");
+    if (!listEl) return;
+
+    const year = fechaCalendarioAuditorio.getFullYear();
+    const month = fechaCalendarioAuditorio.getMonth();
+    const prefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+
+    const eventosMes = reservasAuditorio.filter((ev) => {
+        const start = normalizarDiaIso(ev.start_date || ev.fecha_inicio || ev.date || ev.fecha);
+        const end = normalizarDiaIso(ev.end_date || ev.fecha_fin || start);
+        return (start && start.startsWith(prefix)) || (end && end.startsWith(prefix));
+    });
+
+    if (countEl) countEl.textContent = String(eventosMes.length);
+
+    if (eventosMes.length === 0) {
+        listEl.innerHTML = `<div class="bg-white border border-slate-200/80 rounded-2xl p-6 text-center text-xs text-slate-400">No hay eventos registrados en este mes.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = eventosMes.map((ev) => {
+        const titulo = escaparHtml(ev.title || ev.titulo_evento || "Evento");
+        const promotor = escaparHtml(ev.promoter || ev.company || ev.promotor || "");
+        const espacio = escaparHtml(ev.space || ev.location || ev.espacio || "");
+        const fechaInicio = escaparHtml(ev.start_date || ev.fecha_inicio || ev.date || "");
+        const fechaFin = escaparHtml(ev.end_date || ev.fecha_fin || "");
+        const horario = escaparHtml(ev.schedule || ev.time_range || ev.hora_inicio || "");
+        const estado = escaparHtml(ev.status || ev.estado || "");
+        const afiche = (ev.poster_url || ev.image_url || ev.foto_afiche || "").trim();
+        const rango = fechaFin && fechaFin !== fechaInicio ? `${fechaInicio} - ${fechaFin}` : fechaInicio;
+
+        return `
+            <article class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs flex gap-3.5 items-start">
+                ${afiche ? `<img src="${escaparHtml(afiche)}" alt="${titulo}" class="w-16 h-20 rounded-xl object-cover shrink-0 bg-slate-100 border border-slate-200">` : ""}
+                <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        ${rango ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded">${rango}</span>` : "<span></span>"}
+                        ${estado ? `<span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${estado}</span>` : ""}
+                    </div>
+                    <h4 class="text-sm font-extrabold text-slate-900 line-clamp-1">${titulo}</h4>
+                    ${promotor ? `<p class="text-xs text-slate-600 line-clamp-1">${promotor}</p>` : ""}
+                    <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 pt-0.5">
+                        ${horario ? `<span><i class="fa-regular fa-clock text-amber-600 mr-1"></i>${horario}</span>` : ""}
+                        ${espacio ? `<span><i class="fa-solid fa-location-dot text-amber-600 mr-1"></i>${espacio}</span>` : ""}
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join("");
 }
 
 function renderizarCategoriasHome() {

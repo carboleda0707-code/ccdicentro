@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=5">
+    <link rel="stylesheet" href="/static/css/style.css?v=6">
 
     <script>
         tailwind.config = {
@@ -108,6 +108,7 @@
                 <a href="#inicio" class="hover:text-brand-gold transition py-1">Inicio</a>
                 <a href="#directorio" class="hover:text-brand-gold transition py-1">Tiendas</a>
                 <a href="#mapa" class="hover:text-brand-gold transition py-1">Mapa Interactivo</a>
+                <a href="#auditorio" class="hover:text-brand-gold transition py-1">Auditorio</a>
                 <a href="#contacto" class="hover:text-brand-gold transition py-1">Contacto</a>
             </div>
 
@@ -205,6 +206,73 @@
                 </div>
             </div>
         </section>
+
+        <!-- Sección Auditorio y Disponibilidad Mensual -->
+        <section id="auditorio" class="py-16 bg-white border-t border-slate-200/80 w-full">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+                    <div>
+                        <span id="auditorio-badge" class="text-xs font-bold text-brand-gold uppercase tracking-widest">Eventos y Conferencias</span>
+                        <h2 id="auditorio-title" class="text-3xl font-extrabold text-brand-navy mt-1">Auditorio Centro Comercial Dicentro</h2>
+                        <p id="auditorio-subtitle" class="text-sm text-slate-600 mt-1 max-w-2xl">Consulta en tiempo real qué días del mes están disponibles y qué eventos están programados.</p>
+                    </div>
+                    <div id="auditorio-specs" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 id="auditorio-cal-month-label" class="text-lg font-extrabold text-brand-navy capitalize"></h3>
+                                <div class="flex flex-wrap items-center gap-4 mt-1.5 text-xs font-semibold">
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                                        <span class="w-3 h-3 rounded-sm bg-emerald-500/20 border border-emerald-500"></span>
+                                        <span id="auditorio-label-available">Disponible</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 text-amber-800">
+                                        <span class="w-3 h-3 rounded-sm bg-amber-500/25 border border-amber-600"></span>
+                                        <span id="auditorio-label-occupied">Ocupado / Evento</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="cambiarMesAuditorio(-1)" aria-label="Mes anterior"
+                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                                </button>
+                                <button type="button" onclick="cambiarMesAuditorio(1)" aria-label="Mes siguiente"
+                                    class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="auditorio-weekdays" class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 uppercase mb-2"></div>
+                        <div id="auditorio-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                            <h3 id="auditorio-events-heading" class="text-base font-extrabold text-brand-navy">Eventos del Mes</h3>
+                            <span id="auditorio-events-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">0</span>
+                        </div>
+                        <div id="auditorio-events-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer id="contacto" class="bg-brand-navy text-slate-300 py-10 border-t border-slate-800 w-full">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+                <div>
+                    <span class="font-extrabold text-white">Centro Comercial Dicentro</span> — Av. Juan Tanca Marengo, Guayaquil
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="tel:042680000" class="hover:text-brand-gold transition"><i class="fa-solid fa-phone mr-1"></i> (04) 268-0000</a>
+                    <a href="/admin" class="hover:text-brand-gold transition">Panel Admin</a>
+                </div>
+            </div>
+        </footer>
     </main>
 
     <!-- Modal de Detalle de Tienda: Miniaturas Izquierda | Visor Central Acotado | Info Arriba + Descripción de Foto Abajo -->
@@ -272,6 +340,9 @@
     <script>
         let STORES_DATA = [];
         let CATEGORIES_DATA = [];
+        let AUDITORIO_INFO = null;
+        let AUDITORIO_RESERVAS = [];
+        let AUDITORIO_CAL_DATE = new Date();
         let currentCategory = '';
         let currentSearchQuery = '';
         let currentFloor = 'PB';
@@ -284,10 +355,11 @@
             transition_ms: 4500,
             fade_ms: 600,
             sections: {
-                order: ['inicio', 'directorio', 'mapa'],
+                order: ['inicio', 'directorio', 'mapa', 'auditorio', 'contacto'],
                 show_hero: true,
                 show_directory: true,
-                show_map: true
+                show_map: true,
+                show_auditorio: true
             },
             hero: {
                 badge_text: 'Centro Comercial Dicentro',
@@ -312,6 +384,7 @@
             await cargarHeroSliders();
             await cargarCategoriasWeb();
             await cargarTiendasBackend();
+            await cargarAuditorioBackend();
             setupSearchInput();
         });
 
@@ -477,11 +550,13 @@
                 const heroEl = document.getElementById('inicio');
                 const dirEl = document.getElementById('directorio');
                 const mapEl = document.getElementById('mapa');
+                const audEl = document.getElementById('auditorio');
                 const mainEl = document.querySelector('main');
 
                 if (heroEl) heroEl.style.display = cfg.sections.show_hero !== false ? '' : 'none';
                 if (dirEl) dirEl.style.display = cfg.sections.show_directory !== false ? '' : 'none';
                 if (mapEl) mapEl.style.display = cfg.sections.show_map !== false ? '' : 'none';
+                if (audEl) audEl.style.display = cfg.sections.show_auditorio !== false ? '' : 'none';
 
                 if (mainEl && Array.isArray(cfg.sections.order)) {
                     cfg.sections.order.forEach((sectionId) => {
@@ -597,6 +672,212 @@
             } catch (e) {
                 console.error("Error cargando tiendas:", e);
             }
+        }
+
+        /* --- Auditorio: Calendario Mensual y Eventos --- */
+        function normalizarDiaIso(valor) {
+            if (!valor) return '';
+            const match = String(valor).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+            if (match) return match[1];
+            const d = new Date(valor);
+            if (Number.isNaN(d.getTime())) return '';
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function expandirDiasEvento(inicioStr, finStr) {
+            const inicio = normalizarDiaIso(inicioStr);
+            const fin = normalizarDiaIso(finStr || inicioStr);
+            if (!inicio) return [];
+            const dias = [];
+            const cursor = new Date(`${inicio}T00:00:00`);
+            const limite = new Date(`${fin || inicio}T00:00:00`);
+            if (Number.isNaN(cursor.getTime()) || Number.isNaN(limite.getTime())) return [inicio];
+            let guard = 0;
+            while (cursor <= limite && guard < 366) {
+                dias.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`);
+                cursor.setDate(cursor.getDate() + 1);
+                guard += 1;
+            }
+            return dias;
+        }
+
+        async function cargarAuditorioBackend() {
+            try {
+                const [resInfo, resReservas] = await Promise.allSettled([
+                    fetch('/api/web/auditorio'),
+                    fetch('/api/web/auditorio/reservas')
+                ]);
+
+                AUDITORIO_INFO = resInfo.status === 'fulfilled' && resInfo.value.ok
+                    ? await resInfo.value.json()
+                    : null;
+
+                const rawReservas = resReservas.status === 'fulfilled' && resReservas.value.ok
+                    ? await resReservas.value.json()
+                    : [];
+
+                AUDITORIO_RESERVAS = Array.isArray(rawReservas)
+                    ? rawReservas
+                    : (Array.isArray(rawReservas?.items) ? rawReservas.items : []);
+
+                renderizarInfoAuditorio();
+                renderizarCalendarioAuditorio();
+                renderizarEventosAuditorio();
+            } catch (e) {
+                console.error('Error cargando auditorio:', e);
+            }
+        }
+
+        function renderizarInfoAuditorio() {
+            if (!AUDITORIO_INFO) return;
+            const badgeEl = document.getElementById('auditorio-badge');
+            const titleEl = document.getElementById('auditorio-title');
+            const subEl = document.getElementById('auditorio-subtitle');
+            const specsEl = document.getElementById('auditorio-specs');
+
+            if (badgeEl && AUDITORIO_INFO.badge_text) badgeEl.textContent = AUDITORIO_INFO.badge_text;
+            if (titleEl && (AUDITORIO_INFO.title || AUDITORIO_INFO.name)) {
+                titleEl.textContent = AUDITORIO_INFO.title || AUDITORIO_INFO.name;
+            }
+            if (subEl && (AUDITORIO_INFO.description || AUDITORIO_INFO.subtitle)) {
+                subEl.textContent = AUDITORIO_INFO.description || AUDITORIO_INFO.subtitle;
+            }
+
+            const specs = Array.isArray(AUDITORIO_INFO.amenities)
+                ? AUDITORIO_INFO.amenities
+                : (Array.isArray(AUDITORIO_INFO.features) ? AUDITORIO_INFO.features : []);
+
+            if (specsEl && specs.length > 0) {
+                specsEl.innerHTML = specs.map((item) => {
+                    const label = typeof item === 'string' ? item : (item?.label || item?.name || '');
+                    const icon = typeof item === 'object' && item?.icon
+                        ? `<i class="fa-solid ${escapeHtml(item.icon)} text-brand-gold"></i>`
+                        : '';
+                    return `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl">${icon}<span>${escapeHtml(label)}</span></span>`;
+                }).join('');
+            }
+        }
+
+        function cambiarMesAuditorio(delta) {
+            AUDITORIO_CAL_DATE = new Date(
+                AUDITORIO_CAL_DATE.getFullYear(),
+                AUDITORIO_CAL_DATE.getMonth() + delta,
+                1
+            );
+            renderizarCalendarioAuditorio();
+            renderizarEventosAuditorio();
+        }
+
+        function renderizarCalendarioAuditorio() {
+            const monthLabel = document.getElementById('auditorio-cal-month-label');
+            const weekdaysEl = document.getElementById('auditorio-weekdays');
+            const gridEl = document.getElementById('auditorio-calendar-grid');
+            if (!gridEl) return;
+
+            const year = AUDITORIO_CAL_DATE.getFullYear();
+            const month = AUDITORIO_CAL_DATE.getMonth();
+
+            if (monthLabel) {
+                monthLabel.textContent = AUDITORIO_CAL_DATE.toLocaleDateString('es-EC', {
+                    month: 'long',
+                    year: 'numeric'
+                });
+            }
+
+            if (weekdaysEl && !weekdaysEl.children.length) {
+                const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                weekdaysEl.innerHTML = days.map(d => `<div>${d}</div>`).join('');
+            }
+
+            const mapaOcupacion = new Map();
+            AUDITORIO_RESERVAS.forEach((ev) => {
+                const start = ev.start_date || ev.fecha_inicio || ev.date || ev.fecha;
+                const end = ev.end_date || ev.fecha_fin || start;
+                expandirDiasEvento(start, end).forEach((dia) => {
+                    if (!mapaOcupacion.has(dia)) mapaOcupacion.set(dia, []);
+                    mapaOcupacion.get(dia).push(ev);
+                });
+            });
+
+            const firstDayIdx = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            let html = Array.from({ length: firstDayIdx }, () => `<div class="h-14 rounded-xl bg-transparent"></div>`).join('');
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const eventosDia = mapaOcupacion.get(iso) || [];
+                const ocupado = eventosDia.length > 0;
+                const cls = ocupado
+                    ? 'bg-amber-500/15 border-amber-500/60 text-amber-950 font-extrabold'
+                    : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-900 font-semibold';
+                const resumen = ocupado
+                    ? escapeHtml(eventosDia.map(e => e.title || e.titulo_evento || 'Reservado').join(' / '))
+                    : 'Disponible';
+
+                html += `
+                    <div class="h-14 rounded-xl border ${cls} p-1.5 flex flex-col justify-between text-left transition">
+                        <div class="flex items-center justify-between text-xs">
+                            <span>${day}</span>
+                            <span class="w-1.5 h-1.5 rounded-full ${ocupado ? 'bg-amber-600' : 'bg-emerald-600'}"></span>
+                        </div>
+                        <span class="text-[9px] leading-tight line-clamp-1 ${ocupado ? 'text-amber-900' : 'text-emerald-800/80'}">${resumen}</span>
+                    </div>
+                `;
+            }
+            gridEl.innerHTML = html;
+        }
+
+        function renderizarEventosAuditorio() {
+            const listEl = document.getElementById('auditorio-events-list');
+            const countEl = document.getElementById('auditorio-events-count');
+            if (!listEl) return;
+
+            const year = AUDITORIO_CAL_DATE.getFullYear();
+            const month = AUDITORIO_CAL_DATE.getMonth();
+            const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+            const eventosMes = AUDITORIO_RESERVAS.filter((ev) => {
+                const start = normalizarDiaIso(ev.start_date || ev.fecha_inicio || ev.date || ev.fecha);
+                const end = normalizarDiaIso(ev.end_date || ev.fecha_fin || start);
+                return (start && start.startsWith(prefix)) || (end && end.startsWith(prefix));
+            });
+
+            if (countEl) countEl.textContent = String(eventosMes.length);
+
+            if (eventosMes.length === 0) {
+                listEl.innerHTML = `<div class="bg-white border border-slate-200/80 rounded-2xl p-6 text-center text-xs text-slate-400">No hay eventos registrados en este mes.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = eventosMes.map((ev) => {
+                const titulo = escapeHtml(ev.title || ev.titulo_evento || 'Evento');
+                const promotor = escapeHtml(ev.promoter || ev.company || ev.promotor || '');
+                const espacio = escapeHtml(ev.space || ev.location || ev.espacio || '');
+                const fechaInicio = escapeHtml(ev.start_date || ev.fecha_inicio || ev.date || '');
+                const fechaFin = escapeHtml(ev.end_date || ev.fecha_fin || '');
+                const horario = escapeHtml(ev.schedule || ev.time_range || ev.hora_inicio || '');
+                const estado = escapeHtml(ev.status || ev.estado || '');
+                const afiche = (ev.poster_url || ev.image_url || ev.foto_afiche || '').trim();
+                const rango = fechaFin && fechaFin !== fechaInicio ? `${fechaInicio} - ${fechaFin}` : fechaInicio;
+
+                return `
+                    <article class="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-2xs flex gap-3.5 items-start">
+                        ${afiche ? `<img src="${escapeHtml(afiche)}" alt="${titulo}" class="w-16 h-20 rounded-xl object-cover shrink-0 bg-slate-100 border border-slate-200">` : ''}
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                ${rango ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded">${rango}</span>` : '<span></span>'}
+                                ${estado ? `<span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">${estado}</span>` : ''}
+                            </div>
+                            <h4 class="text-sm font-extrabold text-brand-navy line-clamp-1">${titulo}</h4>
+                            ${promotor ? `<p class="text-xs text-slate-600 line-clamp-1">${promotor}</p>` : ''}
+                            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 pt-0.5">
+                                ${horario ? `<span><i class="fa-regular fa-clock text-brand-gold mr-1"></i>${horario}</span>` : ''}
+                                ${espacio ? `<span><i class="fa-solid fa-location-dot text-brand-gold mr-1"></i>${espacio}</span>` : ''}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
         }
 
         function setupSearchInput() {
