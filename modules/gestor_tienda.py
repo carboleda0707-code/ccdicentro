@@ -761,12 +761,6 @@ def render_tiendas_tab():
                                     class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
                                     <i class="fa-solid fa-pencil text-[11px]"></i>
                                 </button>
-                                <form action="/admin/stores/toggle/${{sid}}" method="POST" class="inline">
-                                    <button type="submit" title="Cambiar estado"
-                                        class="text-slate-500 hover:text-amber-700 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition cursor-pointer">
-                                        Estado
-                                    </button>
-                                </form>
                                 <form action="/admin/stores/delete/${{sid}}" method="POST" class="inline" onsubmit="return confirm('¿Eliminar esta tienda y sus archivos multimedia?');">
                                     <button type="submit" title="Eliminar tienda"
                                         class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition inline-flex items-center justify-center cursor-pointer">
