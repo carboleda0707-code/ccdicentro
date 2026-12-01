@@ -161,17 +161,29 @@
         <section id="directorio" class="pt-3 pb-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-4 gap-4">
                 <div>
-                    <span class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo por Categoría</span>
-                    <h2 class="text-3xl font-extrabold text-brand-navy">Directorio de Tiendas</h2>
+                    <span id="catalog-eyebrow" class="text-xs font-bold text-brand-gold uppercase tracking-widest">Catálogo por Categoría</span>
+                    <h2 id="catalog-main-heading" class="text-3xl font-extrabold text-brand-navy">Directorio de Tiendas</h2>
                 </div>
-                <div class="w-full md:w-96 relative">
-                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="text" id="store-search-input" placeholder="Buscar en todos los locales..."
-                        class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-sm text-sm">
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+                    <div class="relative shrink-0">
+                        <label for="catalog-view-select" class="sr-only">Tipo de directorio</label>
+                        <select id="catalog-view-select" onchange="cambiarTipoCatalogo(this.value)"
+                            class="w-full sm:w-44 pl-3.5 pr-9 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-sm text-sm font-semibold text-brand-navy cursor-pointer">
+                            <option value="stores" selected>Tiendas</option>
+                            <option value="offices">Oficinas</option>
+                        </select>
+                    </div>
+
+                    <div class="w-full sm:w-80 lg:w-96 relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="store-search-input" placeholder="Buscar en todos los locales..."
+                            class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-gold focus:outline-none shadow-sm text-sm">
+                    </div>
                 </div>
             </div>
 
-            <div class="bg-white border border-slate-200/90 rounded-2xl p-3 mb-5 shadow-2xs w-full">
+            <div id="categorias-bar-wrapper" class="bg-white border border-slate-200/90 rounded-2xl p-3 mb-5 shadow-2xs w-full">
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="scrollCategorias(-240)" aria-label="Desplazar categorías a la izquierda"
                         class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0 transition cursor-pointer">
@@ -194,7 +206,7 @@
                     <span id="active-category-count" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full"></span>
                 </div>
 
-                <div id="stores-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 w-full"></div>
+                <div id="stores-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full"></div>
             </div>
         </section>
 
@@ -385,11 +397,13 @@
 
     <script>
         let STORES_DATA = [];
+        let OFFICES_DATA = [];
         let CATEGORIES_DATA = [];
         let AUDITORIO_INFO = null;
         let AUDITORIO_RESERVAS = [];
         let AUDITORIO_CAL_DATE = new Date();
         let AUDITORIO_OPEN = false;
+        let currentCatalogView = 'stores'; // 'stores' | 'offices'
         let currentCategory = '';
         let currentSearchQuery = '';
         let currentFloor = 'PB';
@@ -431,7 +445,7 @@
             cargarFooterDinamico();
             await cargarHeroSliders();
             await cargarCategoriasWeb();
-            await cargarTiendasBackend();
+            await cargarTiendasYOficinasBackend();
             await cargarAuditorioBackend();
             setupSearchInput();
             document.addEventListener('keydown', (e) => {
@@ -456,9 +470,43 @@
             return `593${digits}`;
         }
 
-        function cleanDescription(desc, categoryName) {
+        function esOficinaItem(item) {
+            if (!item || typeof item !== 'object') return false;
+            if (item.is_office === true) return true;
+            const tipo = String(item.item_type || item.tipo || item.type || item.space_type || '').toLowerCase().trim();
+            if (['office', 'oficina', 'offices', 'oficinas'].includes(tipo)) return true;
+            const cat = String(item.category || '').toLowerCase().trim();
+            const catName = String(item.category_name || '').toLowerCase().trim();
+            if (cat === 'oficinas' || cat === 'oficina' || catName === 'oficinas' || catName === 'oficina') return true;
+            const numero = String(item.local_number || item.office_number || '').trim();
+            return /^oficina\b/i.test(numero);
+        }
+
+        function formatearEtiquetaNumero(item, isOfficeView) {
+            const rawNum = String(item?.local_number || item?.office_number || '').trim();
+            if (!rawNum) return isOfficeView ? 'Oficina' : 'Local';
+            if (isOfficeView) {
+                return /^oficina\b/i.test(rawNum) ? rawNum : `Oficina ${rawNum}`;
+            }
+            return /^local\b/i.test(rawNum) ? rawNum : `Local ${rawNum}`;
+        }
+
+        function ordenarAlfabeticamente(lista) {
+            return [...lista].sort((a, b) => {
+                const nameA = String(a?.name || a?.nombre || '').trim();
+                const nameB = String(b?.name || b?.nombre || '').trim();
+                const cmp = nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+                if (cmp !== 0) return cmp;
+                return String(a?.local_number || '').localeCompare(String(b?.local_number || ''), 'es', { numeric: true });
+            });
+        }
+
+        function cleanDescription(desc, categoryName, isOfficeView) {
             const raw = String(desc || '').trim();
             if (!raw || /no especificada en las fuentes/i.test(raw)) {
+                if (isOfficeView) {
+                    return 'Oficina ubicada en el Centro Comercial Dicentro.';
+                }
                 return categoryName
                     ? `Local especializado en ${categoryName} dentro del Centro Comercial Dicentro.`
                     : 'Local comercial en Centro Comercial Dicentro.';
@@ -476,6 +524,28 @@
         function scrollCategorias(distancia) {
             const c = document.getElementById('contenedor-categorias');
             if (c) c.scrollBy({ left: distancia, behavior: 'smooth' });
+        }
+
+        function cambiarTipoCatalogo(viewMode) {
+            currentCatalogView = viewMode === 'offices' ? 'offices' : 'stores';
+            const eyebrowEl = document.getElementById('catalog-eyebrow');
+            const mainHeadingEl = document.getElementById('catalog-main-heading');
+            const catBarWrapper = document.getElementById('categorias-bar-wrapper');
+            const searchInput = document.getElementById('store-search-input');
+
+            if (currentCatalogView === 'offices') {
+                if (eyebrowEl) eyebrowEl.textContent = 'Listado Alfabético';
+                if (mainHeadingEl) mainHeadingEl.textContent = 'Directorio de Oficinas';
+                if (catBarWrapper) catBarWrapper.classList.add('hidden');
+                if (searchInput) searchInput.placeholder = 'Buscar en todas las oficinas...';
+            } else {
+                if (eyebrowEl) eyebrowEl.textContent = 'Catálogo por Categoría';
+                if (mainHeadingEl) mainHeadingEl.textContent = 'Directorio de Tiendas';
+                if (catBarWrapper) catBarWrapper.classList.remove('hidden');
+                if (searchInput) searchInput.placeholder = 'Buscar en todos los locales...';
+            }
+
+            renderStores();
         }
 
         function ejecutarScriptsInyectados(contenedor) {
@@ -775,15 +845,44 @@
             }
         }
 
-        async function cargarTiendasBackend() {
+        async function cargarTiendasYOficinasBackend() {
             try {
-                const res = await fetch('/api/web/tiendas');
-                if (!res.ok) return;
-                STORES_DATA = await res.json();
+                const [resTiendas, resOficinas] = await Promise.allSettled([
+                    fetch('/api/web/tiendas'),
+                    fetch('/api/web/oficinas')
+                ]);
+
+                const rawTiendas = resTiendas.status === 'fulfilled' && resTiendas.value.ok
+                    ? await resTiendas.value.json()
+                    : [];
+                const listaTiendas = Array.isArray(rawTiendas)
+                    ? rawTiendas
+                    : (Array.isArray(rawTiendas?.items) ? rawTiendas.items : []);
+
+                const rawOficinas = resOficinas.status === 'fulfilled' && resOficinas.value.ok
+                    ? await resOficinas.value.json()
+                    : [];
+                const listaOficinasApi = Array.isArray(rawOficinas)
+                    ? rawOficinas
+                    : (Array.isArray(rawOficinas?.items) ? rawOficinas.items : []);
+
+                const oficinasDesdeTiendas = listaTiendas.filter(esOficinaItem);
+                STORES_DATA = listaTiendas.filter(item => !esOficinaItem(item));
+
+                const mapaOficinas = new Map();
+                [...listaOficinasApi, ...oficinasDesdeTiendas].forEach((oficina, idx) => {
+                    const key = String(oficina.id ?? `${oficina.name || ''}-${oficina.local_number || idx}`);
+                    if (!mapaOficinas.has(key)) {
+                        mapaOficinas.set(key, { ...oficina, is_office: true });
+                    }
+                });
+
+                OFFICES_DATA = ordenarAlfabeticamente(Array.from(mapaOficinas.values()));
+
                 renderStores();
                 renderFloorMap('PB');
             } catch (e) {
-                console.error("Error cargando tiendas:", e);
+                console.error("Error cargando tiendas y oficinas:", e);
             }
         }
 
@@ -1032,12 +1131,13 @@
             renderStores();
         }
 
-        function renderStoreMediaPlaceholder(storeName) {
-            const safeName = escapeHtml(storeName || 'Local');
+        function renderStoreMediaPlaceholder(storeName, isOfficeView = false) {
+            const safeName = escapeHtml(storeName || (isOfficeView ? 'Oficina' : 'Local'));
+            const iconClass = isOfficeView ? 'fa-building' : 'fa-store';
             return `
                 <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5 px-3 text-center bg-gradient-to-br from-slate-100 to-slate-200/70">
                     <div class="w-9 h-9 rounded-lg bg-white/90 border border-slate-200 flex items-center justify-center text-amber-600">
-                        <i class="fa-solid fa-store text-sm"></i>
+                        <i class="fa-solid ${iconClass} text-sm"></i>
                     </div>
                     <span class="text-[11px] font-semibold text-slate-600 line-clamp-1">${safeName}</span>
                 </div>
@@ -1045,7 +1145,7 @@
         }
 
         function findStoreById(storeId) {
-            return STORES_DATA.find(item => String(item.id) === String(storeId));
+            return [...STORES_DATA, ...OFFICES_DATA].find(item => String(item.id) === String(storeId));
         }
 
         function buildStoreMediaItems(store) {
@@ -1165,15 +1265,18 @@
             const store = findStoreById(storeId);
             if (!store) return;
 
+            const isOfficeItem = Boolean(store.is_office || esOficinaItem(store));
             const modal = document.getElementById('storeDetailModal');
-            document.getElementById('modal-store-name').textContent = store.name || 'Local';
-            document.getElementById('modal-store-category').textContent = store.category_name || store.category || 'General';
-            document.getElementById('modal-store-local').textContent = store.local_number ? `Local ${store.local_number}` : 'Local';
+            document.getElementById('modal-store-name').textContent = store.name || (isOfficeItem ? 'Oficina' : 'Local');
+            document.getElementById('modal-store-category').textContent = isOfficeItem
+                ? 'Oficina'
+                : (store.category_name || store.category || 'General');
+            document.getElementById('modal-store-local').textContent = formatearEtiquetaNumero(store, isOfficeItem);
             document.getElementById('modal-store-floor').textContent = store.floor_level || 'Planta Baja';
             document.getElementById('modal-store-hours').innerHTML = store.hours
                 ? `<i class="fa-regular fa-clock text-brand-gold mr-1"></i> ${escapeHtml(store.hours)}`
                 : '';
-            document.getElementById('modal-store-description').textContent = cleanDescription(store.description, store.category_name);
+            document.getElementById('modal-store-description').textContent = cleanDescription(store.description, store.category_name, isOfficeItem);
 
             const waLink = document.getElementById('modal-store-whatsapp');
             const waDigits = formatearWhatsappEc(store.whatsapp);
@@ -1209,49 +1312,70 @@
             if (!grid) return;
             grid.innerHTML = '';
 
+            const isOfficeView = currentCatalogView === 'offices';
             const activeCatObj = CATEGORIES_DATA.find(c => c.slug === currentCategory);
             const activeCatLabel = activeCatObj ? activeCatObj.name : 'Locales';
 
-            const filtered = STORES_DATA.filter(store => {
-                const matchesSearch = currentSearchQuery
-                    ? (
-                        (store.name || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.local_number || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.category_name || '').toLowerCase().includes(currentSearchQuery) ||
-                        (store.description && store.description.toLowerCase().includes(currentSearchQuery))
-                    )
-                    : (!currentCategory || store.category === currentCategory);
-                return matchesSearch;
-            });
+            let filtered = [];
+            if (isOfficeView) {
+                const orderedOffices = ordenarAlfabeticamente(OFFICES_DATA);
+                filtered = orderedOffices.filter(office => {
+                    if (!currentSearchQuery) return true;
+                    return (
+                        (office.name || '').toLowerCase().includes(currentSearchQuery) ||
+                        (office.local_number || '').toLowerCase().includes(currentSearchQuery) ||
+                        (office.description && office.description.toLowerCase().includes(currentSearchQuery))
+                    );
+                });
+            } else {
+                filtered = STORES_DATA.filter(store => {
+                    const matchesSearch = currentSearchQuery
+                        ? (
+                            (store.name || '').toLowerCase().includes(currentSearchQuery) ||
+                            (store.local_number || '').toLowerCase().includes(currentSearchQuery) ||
+                            (store.category_name || '').toLowerCase().includes(currentSearchQuery) ||
+                            (store.description && store.description.toLowerCase().includes(currentSearchQuery))
+                        )
+                        : (!currentCategory || store.category === currentCategory);
+                    return matchesSearch;
+                });
+            }
 
             if (headingEl) {
-                headingEl.textContent = currentSearchQuery
-                    ? `Resultados para "${currentSearchQuery}"`
-                    : activeCatLabel;
+                if (currentSearchQuery) {
+                    headingEl.textContent = `Resultados para "${currentSearchQuery}"`;
+                } else {
+                    headingEl.textContent = isOfficeView ? 'Todas las Oficinas (A - Z)' : activeCatLabel;
+                }
             }
+
             if (countEl) {
-                countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'local' : 'locales'}`;
+                const unitLabel = isOfficeView
+                    ? (filtered.length === 1 ? 'oficina' : 'oficinas')
+                    : (filtered.length === 1 ? 'local' : 'locales');
+                countEl.textContent = `${filtered.length} ${unitLabel}`;
             }
 
             if (filtered.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">No se encontraron locales.</div>';
+                const emptyText = isOfficeView ? 'No se encontraron oficinas.' : 'No se encontraron locales.';
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500 text-xs bg-white rounded-2xl border border-slate-200">${emptyText}</div>`;
                 return;
             }
 
             filtered.forEach(store => {
                 const safeName = escapeHtml(store.name);
-                const safeLocal = escapeHtml(store.local_number);
+                const safeNumberBadge = escapeHtml(formatearEtiquetaNumero(store, isOfficeView));
                 const safeCategory = escapeHtml(store.category_name || 'General');
-                const safeDescription = escapeHtml(cleanDescription(store.description, store.category_name));
-                const safeHours = escapeHtml(store.hours || 'Horario habitual');
+                const safeDescription = escapeHtml(cleanDescription(store.description, store.category_name, isOfficeView));
+                const safeHours = escapeHtml(store.hours || (isOfficeView ? 'Horario de oficina' : 'Horario habitual'));
                 const safeLogoUrl = (store.logo_url || '').trim();
                 const waDigits = formatearWhatsappEc(store.whatsapp);
 
                 const mediaHtml = safeLogoUrl
-                    ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = renderStoreMediaPlaceholder(${JSON.stringify(store.name || '')});">`
-                    : renderStoreMediaPlaceholder(store.name);
+                    ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${safeName}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = renderStoreMediaPlaceholder(${JSON.stringify(store.name || '')}, ${isOfficeView});">`
+                    : renderStoreMediaPlaceholder(store.name, isOfficeView);
 
-                const showCategoryTag = Boolean(currentSearchQuery) || !currentCategory;
+                const showCategoryTag = !isOfficeView && (Boolean(currentSearchQuery) || !currentCategory);
                 const categoryBadgeHtml = showCategoryTag
                     ? `<span class="inline-block text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md mb-1.5">${safeCategory}</span>`
                     : '';
@@ -1270,7 +1394,7 @@
                         <div class="p-4">
                             <div class="flex items-start justify-between gap-2 mb-1">
                                 <h3 class="text-sm font-bold text-brand-navy leading-snug line-clamp-1">${safeName}</h3>
-                                <span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded">Local ${safeLocal}</span>
+                                <span class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/60 px-2 py-0.5 rounded">${safeNumberBadge}</span>
                             </div>
                             ${categoryBadgeHtml}
                             <p class="text-xs text-slate-500 line-clamp-2">${safeDescription}</p>
@@ -1308,7 +1432,8 @@
             if (!container) return;
             container.innerHTML = '';
             const floorName = floor === 'PB' ? 'Planta Baja' : 'Planta Alta';
-            const storesOnFloor = STORES_DATA.filter(s => s.floor_level === floorName);
+            const allSpaces = [...STORES_DATA, ...OFFICES_DATA];
+            const storesOnFloor = allSpaces.filter(s => s.floor_level === floorName);
 
             if (storesOnFloor.length === 0) {
                 container.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-xs">No hay locales registrados en esta planta.</div>';
@@ -1316,13 +1441,14 @@
             }
 
             storesOnFloor.forEach(store => {
+                const isOffice = Boolean(store.is_office || esOficinaItem(store));
                 const slot = document.createElement('button');
                 slot.type = 'button';
                 slot.className = "store-map-slot border rounded-xl p-3 cursor-pointer flex flex-col justify-between text-left bg-amber-500/10 border-amber-500/30 hover:border-amber-400 text-amber-300 transition";
                 slot.onclick = () => selectMapStore(store);
                 slot.innerHTML = `
                     <div class="flex justify-between items-center text-[10px] font-bold">
-                        <span>Local ${escapeHtml(store.local_number)}</span>
+                        <span>${escapeHtml(formatearEtiquetaNumero(store, isOffice))}</span>
                     </div>
                     <div class="my-2 font-semibold text-xs text-white truncate">${escapeHtml(store.name)}</div>
                 `;
@@ -1331,13 +1457,14 @@
         }
 
         function selectMapStore(store) {
-            document.getElementById('map-detail-code').textContent = `LOCAL ${store.local_number || ''}`;
-            document.getElementById('map-detail-name').textContent = store.name || 'Local';
-            document.getElementById('map-detail-cat').textContent = store.category_name || store.category || 'General';
+            const isOffice = Boolean(store.is_office || esOficinaItem(store));
+            document.getElementById('map-detail-code').textContent = formatearEtiquetaNumero(store, isOffice).toUpperCase();
+            document.getElementById('map-detail-name').textContent = store.name || (isOffice ? 'Oficina' : 'Local');
+            document.getElementById('map-detail-cat').textContent = isOffice ? 'Oficina' : (store.category_name || store.category || 'General');
             const btn = document.getElementById('map-detail-action-btn');
             btn.disabled = false;
             btn.className = "w-full bg-brand-gold hover:bg-brand-goldHover text-white py-2.5 rounded-xl text-xs font-bold transition cursor-pointer";
-            btn.textContent = "Ver Detalles del Local";
+            btn.textContent = isOffice ? "Ver Detalles de la Oficina" : "Ver Detalles del Local";
             btn.onclick = () => openStoreDetailModal(store.id);
         }
     </script>
