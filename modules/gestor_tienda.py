@@ -89,8 +89,13 @@ def _es_oficina_admin(row: dict) -> bool:
     slug = str(row.get("cat_slug") or "").strip().lower()
     cat_name = str(row.get("cat_name") or "").strip().lower()
     local_num = str(row.get("local_number") or "").strip().lower()
-    return slug in ("oficina", "oficinas") or cat_name in ("oficina", "oficinas") or local_num.startswith("oficina")
-
+    sid_slug = str(row.get("store_id") or "").strip().lower()
+    return (
+        slug in ("oficina", "oficinas")
+        or cat_name in ("oficina", "oficinas")
+        or local_num.startswith("oficina")
+        or sid_slug.startswith("oficina-")
+    )
 
 @router.post("/save")
 async def save_store(
@@ -625,9 +630,9 @@ def render_tiendas_tab():
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <select id="admin-type-filter" onchange="filterAdminDirectory()"
                         class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer">
+                        <option value="all" selected>Todos (A - Z)</option>
                         <option value="stores">Tiendas / Locales</option>
                         <option value="offices">Oficinas</option>
-                        <option value="all">Todos (A - Z)</option>
                     </select>
                     <input type="text" id="admin-directory-search" oninput="filterAdminDirectory()" placeholder="Buscar nombre o local..."
                         class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 sm:w-44">
